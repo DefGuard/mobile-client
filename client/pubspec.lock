@@ -250,7 +250,7 @@ packages:
     source: hosted
     version: "1.15.1"
   cronet_http:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: cronet_http
       sha256: "7f8976ce1531399e42b4c5ad0937bd57bd93fbcff564f7d51c695be19850e977"

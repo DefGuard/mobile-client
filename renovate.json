@@ -1,5 +1,17 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["github>DefGuard/ci-workflows//renovate/default.json"],
-  "baseBranchPatterns": ["dev", "stable/2.x"]
+  "baseBranchPatterns": ["dev", "stable/2.x"],
+  "packageRules": [
+    {
+      "matchManagers": ["pub"],
+      "matchPackageNames": ["cronet_http"],
+      "prBodyNotes": ["Check the updated cronet_http Android Gradle file and set the embedded Cronet version in client/android/build.gradle.kts to its pinned cronet-api version."]
+    },
+    {
+      "matchManagers": ["gradle"],
+      "matchPackageNames": ["org.chromium.net:*"],
+      "enabled": false
+    }
+  ]
 }
