@@ -1,0 +1,98 @@
+name: Android nightly
+
+on:
+  schedule:
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if dev has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: [self-hosted, macOS, native]
+    env:
+      ANDROID_HOME: /Users/admin/Library/Android/sdk
+      ANDROID_SDK_ROOT: /Users/admin/Library/Android/sdk
+    defaults:
+      run:
+        working-directory: ./client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: dev
+          submodules: "recursive"
+
+      - name: Set up Java
+        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup flutter
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Configure Flutter JDK
+        run: flutter config --jdk-dir "$JAVA_HOME"
+
+      - name: Accept licenses
+        run: yes | flutter doctor --android-licenses
+
+      - name: Clean flutter
+        run: flutter clean
+
+      - name: Install deps
+        run: flutter pub get
+
+      - name: Set version
+        id: version
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          test -n "$version"
+          echo "name=$version-nightly.$GITHUB_RUN_NUMBER+$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build Android APK
+        env:
+          ORG_GRADLE_PROJECT_defguardNightly: "true"
+          BUILD_NAME: ${{ steps.version.outputs.name }}
+        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Sign APK
+        id: sign_apk
+        uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
+        with:
+          releaseDirectory: client/build/app/outputs/flutter-apk
+          signingKeyBase64: "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}"
+          alias: "${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}"
+          keyStorePassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          keyPassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+
+      - name: Install AWS CLI
+        run: |
+          if ! command -v aws >/dev/null; then
+            package="$RUNNER_TEMP/AWSCLIV2.pkg"
+            curl --fail --silent --show-error --location https://awscli.amazonaws.com/AWSCLIV2.pkg -o "$package"
+            signature=$(pkgutil --check-signature "$package")
+            echo "$signature" | grep -F 'Developer ID Installer: AMZN Mobile LLC (94KV3E626L)'
+            sudo installer -pkg "$package" -target /
+          fi
+
+      - name: Upload APKs
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_NIGHTLY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY_NIGHTLY }}
+          AWS_DEFAULT_REGION: eu-central-1
+          SIGNED_APK: ${{ steps.sign_apk.outputs.signedReleaseFile }}
+          SHORT_SHA: ${{ steps.version.outputs.sha }}
+        run: |
+          aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-$GITHUB_RUN_NUMBER-$SHORT_SHA.apk"
+          aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-latest.apk"
