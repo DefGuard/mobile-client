@@ -13,6 +13,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-nightly-dev
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: [self-hosted, macOS, native]
@@ -28,54 +32,6 @@ jobs:
           ref: dev
           submodules: "recursive"
 
-      - name: Set up Java
-        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - name: Setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          channel: stable
-          flutter-version: 3.47.9
-
-      - name: Configure Flutter JDK
-        run: flutter config --jdk-dir "$JAVA_HOME"
-
-      - name: Accept licenses
-        run: yes | flutter doctor --android-licenses
-
-      - name: Clean flutter
-        run: flutter clean
-
-      - name: Install deps
-        run: flutter pub get
-
-      - name: Set version
-        id: version
-        run: |
-          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
-          test -n "$version"
-          echo "name=$version-nightly.$GITHUB_RUN_NUMBER+$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-
-      - name: Build Android APK
-        env:
-          ORG_GRADLE_PROJECT_defguardNightly: "true"
-          BUILD_NAME: ${{ steps.version.outputs.name }}
-        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER"
-
-      - name: Sign APK
-        id: sign_apk
-        uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
-        with:
-          releaseDirectory: client/build/app/outputs/flutter-apk
-          signingKeyBase64: "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}"
-          alias: "${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}"
-          keyStorePassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
-          keyPassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
-
       - name: Install AWS CLI
         run: |
           if ! command -v aws >/dev/null; then
@@ -86,13 +42,100 @@ jobs:
             sudo installer -pkg "$package" -target /
           fi
 
+      - name: Check for changes
+        id: changes
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_NIGHTLY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY_NIGHTLY }}
+          AWS_DEFAULT_REGION: eu-central-1
+          FORCE: ${{ inputs.force }}
+        run: |
+          sha=$(git rev-parse HEAD)
+          marker="$RUNNER_TEMP/android-nightly-latest.sha"
+          error="$RUNNER_TEMP/android-nightly-s3-error"
+          if aws s3api get-object --bucket nightly.defguard.net --key defguard-mobile/dev/latest.sha "$marker" >/dev/null 2>"$error"; then
+            previous=$(cat "$marker")
+          elif grep -q 'NoSuchKey' "$error"; then
+            previous=""
+          else
+            cat "$error" >&2
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          if [ "$FORCE" = true ] || [ "$sha" != "$previous" ]; then
+            echo 'build=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'build=false' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Java
+        if: steps.changes.outputs.build == 'true'
+        uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Setup flutter
+        if: steps.changes.outputs.build == 'true'
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          channel: stable
+          flutter-version: 3.47.9
+
+      - name: Configure Flutter JDK
+        if: steps.changes.outputs.build == 'true'
+        run: flutter config --jdk-dir "$JAVA_HOME"
+
+      - name: Accept licenses
+        if: steps.changes.outputs.build == 'true'
+        run: yes | flutter doctor --android-licenses
+
+      - name: Clean flutter
+        if: steps.changes.outputs.build == 'true'
+        run: flutter clean
+
+      - name: Install deps
+        if: steps.changes.outputs.build == 'true'
+        run: flutter pub get
+
+      - name: Set version
+        if: steps.changes.outputs.build == 'true'
+        id: version
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          test -n "$version"
+          echo "name=$version-nightly.$GITHUB_RUN_NUMBER+$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Build Android APK
+        if: steps.changes.outputs.build == 'true'
+        env:
+          ORG_GRADLE_PROJECT_defguardNightly: "true"
+          BUILD_NAME: ${{ steps.version.outputs.name }}
+        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER"
+
+      - name: Sign APK
+        if: steps.changes.outputs.build == 'true'
+        id: sign_apk
+        uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
+        with:
+          releaseDirectory: client/build/app/outputs/flutter-apk
+          signingKeyBase64: "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}"
+          alias: "${{ secrets.ANDROID_SIGNING_KEY_ALIAS }}"
+          keyStorePassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+          keyPassword: "${{ secrets.ANDROID_KEYSTORE_PASSWORD }}"
+
       - name: Upload APKs
+        if: steps.changes.outputs.build == 'true'
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_NIGHTLY }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY_NIGHTLY }}
           AWS_DEFAULT_REGION: eu-central-1
           SIGNED_APK: ${{ steps.sign_apk.outputs.signedReleaseFile }}
           SHORT_SHA: ${{ steps.version.outputs.sha }}
+          FULL_SHA: ${{ steps.changes.outputs.sha }}
         run: |
           aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-$GITHUB_RUN_NUMBER-$SHORT_SHA.apk"
           aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-latest.apk"
+          printf '%s\n' "$FULL_SHA" > "$RUNNER_TEMP/android-nightly-latest.sha"
+          aws s3 cp "$RUNNER_TEMP/android-nightly-latest.sha" "s3://nightly.defguard.net/defguard-mobile/dev/latest.sha"
