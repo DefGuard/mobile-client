@@ -1,8 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+const cronetLicensePackage = 'cronet';
+
 void registerBundledLicenses() {
-  const licenses = {'cronet': 'assets/licenses/cronet-LICENSE'};
+  final licenses = {
+    // Cronet is bundled only in the Android build.
+    if (defaultTargetPlatform == TargetPlatform.android)
+      cronetLicensePackage: 'assets/licenses/cronet-LICENSE',
+  };
 
   for (final entry in licenses.entries) {
     LicenseRegistry.addLicense(() async* {

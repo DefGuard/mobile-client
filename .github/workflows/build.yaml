@@ -199,8 +199,19 @@ jobs:
           trap 'rm -f "$contents" "$classes"' EXIT
           jar tf "$apk" > "$contents"
           "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages --defined-only "$apk" > "$classes"
-          if ! grep -E '^lib/arm64-v8a/libcronet\.[^/]*\.so$' "$contents"; then
-            echo "Embedded arm64 Cronet library is missing"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            if ! grep -qE "^lib/$abi/libcronet\.[^/]*\.so$" "$contents"; then
+              echo "Embedded Cronet library is missing for $abi"
+              exit 1
+            fi
+          done
+          if ! grep -qxF 'assets/flutter_assets/assets/licenses/cronet-LICENSE' "$contents"; then
+            echo "Cronet license notice is missing"
+            exit 1
+          fi
+          # R8 can rename or strip Play Services classes, so also require the embedded provider, which proguard-rules.pro keeps.
+          if ! awk '$1 == "C" && $NF == "org.chromium.net.impl.NativeCronetProvider" { found = 1 } END { exit !found }' "$classes"; then
+            echo "Embedded Cronet provider class is missing"
             exit 1
           fi
           if awk '$1 == "C" && $NF ~ /^com\.google\.android\.gms\.net\./ { found = 1 } END { exit !found }' "$classes"; then

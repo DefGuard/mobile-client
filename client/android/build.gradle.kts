@@ -13,7 +13,7 @@ subprojects {
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 
     // Without Play Services, Play Services Cronet fails with "All available Cronet providers are disabled".
-    // Leave cronetHttpNoPlay unset: it selects embedded Cronet directly and bypasses this substitution.
+    // This substitution bundles Cronet in every build in place of cronet_http's cronetHttpNoPlay dart-define; do not set the flag as well.
     // Refresh client/assets/licenses/cronet-LICENSE when updating Cronet.
     val embeddedCronet = "org.chromium.net:cronet-embedded:143.7445.0"
     configurations.configureEach {

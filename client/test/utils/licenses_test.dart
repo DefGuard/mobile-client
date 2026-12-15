@@ -2,19 +2,37 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/utils/licenses.dart';
 
+Future<bool> _hasCronetLicense(WidgetTester tester) async {
+  final found = await tester.runAsync(
+    () => LicenseRegistry.licenses.any(
+      (entry) =>
+          entry.packages.contains(cronetLicensePackage) &&
+          entry.paragraphs.isNotEmpty,
+    ),
+  );
+  return found ?? false;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Cronet license is available in the license registry', (
-    tester,
-  ) async {
-    registerBundledLicenses();
+  tearDown(LicenseRegistry.reset);
 
-    await tester.runAsync(() async {
-      final cronet = await LicenseRegistry.licenses.firstWhere(
-        (entry) => entry.packages.contains('cronet'),
-      );
-      expect(cronet.paragraphs, isNotEmpty);
-    });
-  });
+  testWidgets(
+    'Cronet license is registered on Android',
+    (tester) async {
+      registerBundledLicenses();
+      expect(await _hasCronetLicense(tester), isTrue);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.android),
+  );
+
+  testWidgets(
+    'Cronet license is not registered on iOS',
+    (tester) async {
+      registerBundledLicenses();
+      expect(await _hasCronetLicense(tester), isFalse);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
 }
