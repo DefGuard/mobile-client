@@ -12,7 +12,9 @@ subprojects {
     val newSubprojectBuildDir: Directory = newBuildDir.dir(project.name)
     project.layout.buildDirectory.value(newSubprojectBuildDir)
 
-    // Replaces cronet_http's cronetHttpNoPlay dart-define; do not set that flag.
+    // Without Play Services, Play Services Cronet fails with "All available Cronet providers are disabled".
+    // Leave cronetHttpNoPlay unset: it selects embedded Cronet directly and bypasses this substitution.
+    // Refresh client/assets/licenses/cronet-LICENSE when updating Cronet.
     val embeddedCronet = "org.chromium.net:cronet-embedded:143.7445.0"
     configurations.configureEach {
         resolutionStrategy {

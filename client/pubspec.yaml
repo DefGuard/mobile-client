@@ -120,6 +120,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/licenses/
     - assets/next/icons/
     - assets/next/img/
     - assets/next/rive/
