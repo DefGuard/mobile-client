@@ -17,6 +17,11 @@ android {
 
     defaultConfig {
         applicationId = "net.defguard.mobile"
+        val isNightly = project.findProperty("defguardNightly") == "true"
+        if (isNightly) {
+            applicationIdSuffix = ".nightly"
+        }
+        manifestPlaceholders["appLabel"] = if (isNightly) "Defguard Nightly" else "Defguard"
         minSdk = 31
         targetSdk = 37
         versionCode = flutter.versionCode
