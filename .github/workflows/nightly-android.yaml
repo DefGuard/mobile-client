@@ -55,7 +55,7 @@ jobs:
           error="$RUNNER_TEMP/android-nightly-s3-error"
           if aws s3api get-object --bucket nightly.defguard.net --key defguard-mobile/dev/latest.sha "$marker" >/dev/null 2>"$error"; then
             previous=$(cat "$marker")
-          elif grep -q 'NoSuchKey' "$error"; then
+          elif grep -Fq 'NoSuchKey' "$error"; then
             previous=""
           else
             cat "$error" >&2
@@ -80,7 +80,7 @@ jobs:
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.1
 
       - name: Configure Flutter JDK
         if: steps.changes.outputs.build == 'true'
