@@ -31,35 +31,41 @@ class MethodChannelDeviceIdentityPlugin extends DeviceIdentityPluginPlatform {
   }
 
   @override
-  Future<Uint8List> signPossession(String alias, Uint8List data) async {
-    final result = await _invoke<Uint8List>('signPossession', {
-      'alias': alias,
-      'data': data,
-    });
-    if (result == null) {
-      throw const DeviceIdentityException(
-        IdentityErrorCode.backendFailure,
-        message: 'signPossession returned no signature',
-      );
-    }
-    return result;
-  }
+  Future<String> createAppAttestKey() =>
+      _invokeRequired<String>('createAppAttestKey');
 
   @override
-  Future<bool> hasIdentity(String alias) async {
-    final result = await _invoke<bool>('hasIdentity', {'alias': alias});
-    if (result == null) {
-      throw const DeviceIdentityException(
-        IdentityErrorCode.backendFailure,
-        message: 'hasIdentity returned no result',
-      );
-    }
-    return result;
-  }
+  Future<Uint8List> attestAppAttestKey(String keyId, Uint8List challengeData) =>
+      _invokeRequired<Uint8List>('attestAppAttestKey', {
+        'alias': keyId,
+        'challengeData': challengeData,
+      });
+
+  @override
+  Future<Uint8List> signPossession(String alias, Uint8List data) =>
+      _invokeRequired<Uint8List>('signPossession', {
+        'alias': alias,
+        'data': data,
+      });
+
+  @override
+  Future<bool> hasIdentity(String alias) =>
+      _invokeRequired<bool>('hasIdentity', {'alias': alias});
 
   @override
   Future<void> deleteIdentity(String alias) =>
       _invoke<void>('deleteIdentity', {'alias': alias});
+
+  Future<T> _invokeRequired<T>(String method, [Object? arguments]) async {
+    final result = await _invoke<T>(method, arguments);
+    if (result == null) {
+      throw DeviceIdentityException(
+        IdentityErrorCode.backendFailure,
+        message: '$method returned no result',
+      );
+    }
+    return result;
+  }
 
   Future<T?> _invoke<T>(String method, [Object? arguments]) async {
     try {

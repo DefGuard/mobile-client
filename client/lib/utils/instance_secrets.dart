@@ -2,9 +2,8 @@ import 'package:mobile/utils/keychain.dart';
 
 import '../logging.dart';
 
-/// Per-instance secrets (WireGuard key, proxy token, MFA key pair) stored in
-/// platform keychain keyed by instance UUID and device ID, allowing access
-/// without database rows during enrollment or migration.
+/// Keys use the instance UUID and device ID so that secrets can be read without
+/// database rows during enrollment or migration.
 
 String wireguardKeyStorageKey(String uuid, int deviceId) =>
     'wg-key-$uuid-$deviceId';
@@ -12,6 +11,14 @@ String wireguardKeyStorageKey(String uuid, int deviceId) =>
 String tokenStorageKey(String uuid, int deviceId) => 'token-$uuid-$deviceId';
 
 String mfaStorageKey(String uuid, int deviceId) => 'mfa-$uuid-$deviceId';
+
+/// Apple offers no way to list keys, so losing this ID loses the key.
+String appAttestKeyStorageKey(String uuid, int deviceId) =>
+    'app-attest-key-$uuid-$deviceId';
+
+/// Assigned by Core when it accepts the attestation.
+String identityIdStorageKey(String uuid, int deviceId) =>
+    'identity-id-$uuid-$deviceId';
 
 Future<void> storeInstanceSecrets({
   required String uuid,
@@ -36,6 +43,8 @@ Future<void> removeInstanceSecrets({
   await secureStorage.delete(key: wireguardKeyStorageKey(uuid, deviceId));
   await secureStorage.delete(key: tokenStorageKey(uuid, deviceId));
   await secureStorage.delete(key: mfaStorageKey(uuid, deviceId));
+  await secureStorage.delete(key: appAttestKeyStorageKey(uuid, deviceId));
+  await secureStorage.delete(key: identityIdStorageKey(uuid, deviceId));
 }
 
 /// Shown when a restored database lacks `ThisDeviceOnly` keychain secrets,
