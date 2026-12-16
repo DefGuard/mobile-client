@@ -1,5 +1,5 @@
 name: device_identity_plugin
-description: "Android Keystore device identity operations."
+description: "Device identity operations: Android Keystore on Android, App Attest on iOS."
 version: 0.0.1
 publish_to: none
 
@@ -22,4 +22,6 @@ flutter:
     platforms:
       android:
         package: net.defguard.device_identity_plugin
+        pluginClass: DeviceIdentityPlugin
+      ios:
         pluginClass: DeviceIdentityPlugin
