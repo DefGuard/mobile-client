@@ -190,6 +190,35 @@ jobs:
       - name: Build Android APK
         run: flutter build apk --release --build-number=${{ github.run_number }}
 
+      - name: Check Cronet in APK
+        run: |
+          set -e
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          contents=$(mktemp)
+          classes=$(mktemp)
+          trap 'rm -f "$contents" "$classes"' EXIT
+          jar tf "$apk" > "$contents"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" dex packages --defined-only "$apk" > "$classes"
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            if ! grep -qE "^lib/$abi/libcronet\.[^/]*\.so$" "$contents"; then
+              echo "Embedded Cronet library is missing for $abi"
+              exit 1
+            fi
+          done
+          if ! grep -qxF 'assets/flutter_assets/assets/licenses/cronet-LICENSE' "$contents"; then
+            echo "Cronet license notice is missing"
+            exit 1
+          fi
+          # R8 can rename or strip Play Services classes, so also require the embedded provider, which proguard-rules.pro keeps.
+          if ! awk '$1 == "C" && $NF == "org.chromium.net.impl.NativeCronetProvider" { found = 1 } END { exit !found }' "$classes"; then
+            echo "Embedded Cronet provider class is missing"
+            exit 1
+          fi
+          if awk '$1 == "C" && $NF ~ /^com\.google\.android\.gms\.net\./ { found = 1 } END { exit !found }' "$classes"; then
+            echo "Play Services Cronet classes are present"
+            exit 1
+          fi
+
       - name: Sign APK
         id: sign_apk
         uses: r0adkll/sign-android-release@349ebdef58775b1e0d8099458af0816dc79b6407 # v1
