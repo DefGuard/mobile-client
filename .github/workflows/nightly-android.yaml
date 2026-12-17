@@ -139,3 +139,86 @@ jobs:
           aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-latest.apk"
           printf '%s\n' "$FULL_SHA" > "$RUNNER_TEMP/android-nightly-latest.sha"
           aws s3 cp "$RUNNER_TEMP/android-nightly-latest.sha" "s3://nightly.defguard.net/defguard-mobile/dev/latest.sha"
+
+  publish-index:
+    needs: build
+    # Skipped and failed builds still prune and refresh the page.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_NIGHTLY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY_NIGHTLY }}
+      AWS_DEFAULT_REGION: eu-central-1
+      S3_BUCKET: nightly.defguard.net
+      S3_PREFIX: defguard-mobile
+    steps:
+      # Keeps the newest 30 per-build APKs. The fixed latest APK and latest.sha never match.
+      - name: Prune old builds
+        run: |
+          aws s3api list-objects-v2 \
+            --bucket "$S3_BUCKET" \
+            --prefix "$S3_PREFIX/dev/" \
+            --query 'Contents[].{key: Key, modified: LastModified}' \
+            --output json > prune-objects.json
+
+          jq -r --argjson keep 30 '
+            (. // [])
+            | map(select(.key | test("/defguard-mobile-[0-9]+-[0-9a-f]+\\.apk$")))
+            | sort_by(.modified) | reverse
+            | .[$keep:] | .[].key
+          ' prune-objects.json > prune-keys.txt
+
+          cat prune-keys.txt
+          while read -r key; do
+            aws s3 rm "s3://$S3_BUCKET/$key"
+          done < prune-keys.txt
+
+      - name: Generate and upload index.html
+        run: |
+          aws s3api list-objects-v2 \
+            --bucket "$S3_BUCKET" \
+            --prefix "$S3_PREFIX/dev/" \
+            --query 'Contents[].{key: Key, size: Size, modified: LastModified}' \
+            --output json > objects.json
+
+          {
+            echo '<!doctype html>'
+            echo '<meta charset="utf-8">'
+            echo '<title>Defguard Android nightly builds</title>'
+            echo '<style>body{font-family:sans-serif;margin:2rem}table{border-collapse:collapse;margin-bottom:2rem}th,td{padding:.3rem 1.5rem .3rem 0;border-bottom:1px solid #ddd;white-space:nowrap}</style>'
+            echo '<h1>Defguard Android nightly builds</h1>'
+            echo '<p>Built daily from <code>dev</code> as a separate app, <code>net.defguard.mobile.nightly</code>, that installs next to the store app.</p>'
+            echo "<p>To get updates with Obtainium, add this URL: <a href=\"/$S3_PREFIX/dev/defguard-mobile-latest.apk\">https://$S3_BUCKET/$S3_PREFIX/dev/defguard-mobile-latest.apk</a></p>"
+            echo '<p><a href="/">All nightly builds</a></p>'
+            jq -r '
+              (. // [])
+              | map(select(.key | endswith(".apk")))
+              | (map(select(.key | endswith("-latest.apk"))) + (map(select(.key | endswith("-latest.apk") | not)) | sort_by(.modified) | reverse))
+              | "<table><tr><th align=\"left\">File</th><th align=\"right\">Size</th><th align=\"left\">Uploaded on (UTC)</th></tr>",
+                (.[] | "<tr><td><a href=\"/\(.key)\">\(.key | split("/") | last)</a></td><td align=\"right\">\((.size / 104857.6 | round) / 10) MiB</td><td>\(.modified[0:10]) \(.modified[11:16])</td></tr>"),
+                "</table>"
+            ' objects.json
+          } > index.html
+          cat index.html
+          aws s3 cp --acl public-read --content-type text/html \
+            index.html "s3://$S3_BUCKET/$S3_PREFIX/index.html"
+
+  alert:
+    needs: [build, publish-index]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: File alert issue
+        uses: DefGuard/ci-workflows/actions/alert-issue@v1.0.1
+        with:
+          source: android-nightly
+          repo: ${{ github.repository }}
+          branch: dev
+          failure_summary: Android nightly build failed
+          run_link: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        env:
+          ALERT_TOKEN: ${{ secrets.ALERT_TOKEN }}
+          SPRINT_PROJECT_NUMBER: ${{ vars.SPRINT_PROJECT_NUMBER }}
