@@ -1,4 +1,7 @@
+// Dependencies like talker_flutter still use the framework widgets, which need the framework's localizations.
+// ignore: deprecated_member_use
 import 'package:flutter/cupertino.dart' as flutter_cupertino;
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart' as flutter_material;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
