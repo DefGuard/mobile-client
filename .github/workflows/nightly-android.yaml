@@ -20,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: [self-hosted, macOS, native]
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       ANDROID_HOME: /Users/admin/Library/Android/sdk
       ANDROID_SDK_ROOT: /Users/admin/Library/Android/sdk
@@ -77,10 +79,10 @@ jobs:
 
       - name: Setup flutter
         if: steps.changes.outputs.build == 'true'
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.1
+          flutter-version: 3.50.3
 
       - name: Configure Flutter JDK
         if: steps.changes.outputs.build == 'true'
@@ -104,8 +106,12 @@ jobs:
         run: |
           version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
           test -n "$version"
-          echo "name=$version-nightly.$GITHUB_RUN_NUMBER+$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
-          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          sha=$(git rev-parse --short HEAD)
+          {
+            echo "version=$version"
+            echo "name=$version-nightly.$GITHUB_RUN_NUMBER+$sha"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Build Android APK
         if: steps.changes.outputs.build == 'true'
@@ -139,3 +145,111 @@ jobs:
           aws s3 cp --acl public-read "$GITHUB_WORKSPACE/$SIGNED_APK" "s3://nightly.defguard.net/defguard-mobile/dev/defguard-mobile-latest.apk"
           printf '%s\n' "$FULL_SHA" > "$RUNNER_TEMP/android-nightly-latest.sha"
           aws s3 cp "$RUNNER_TEMP/android-nightly-latest.sha" "s3://nightly.defguard.net/defguard-mobile/dev/latest.sha"
+
+  publish-index:
+    needs: build
+    # Skipped and failed builds still prune and refresh the page.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_NIGHTLY }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_KEY_NIGHTLY }}
+      AWS_DEFAULT_REGION: eu-central-1
+      S3_BUCKET: nightly.defguard.net
+      S3_PREFIX: defguard-mobile
+    steps:
+      # Keeps the newest 30 commits per branch folder. The fixed latest files are never pruned.
+      - name: Prune old builds
+        run: |
+          aws s3api list-objects-v2 \
+            --bucket "$S3_BUCKET" \
+            --prefix "$S3_PREFIX/" \
+            --query 'Contents[?Size > `0`].{key: Key, modified: LastModified}' \
+            --output json > prune-objects.json
+
+          jq -r --argjson keep 30 '
+            (. // [])
+            | map(select(.key | test("^[^/]+/[^/]+/defguard-mobile-[0-9]+-[0-9a-f]+\\.apk$")))
+            | group_by(.key | split("/")[1])
+            | .[]
+            | group_by(.key | split("/")[2] | sub("\\.apk$"; "") | split("-") | last)
+            | sort_by(map(.modified) | max) | reverse
+            | .[$keep:] | flatten | .[].key
+          ' prune-objects.json > prune-keys.txt
+
+          cat prune-keys.txt
+          while read -r key; do
+            aws s3 rm "s3://$S3_BUCKET/$key"
+          done < prune-keys.txt
+
+      - name: Generate and upload index.html
+        env:
+          VERSION_DEV: ${{ needs.build.outputs.version }}
+        run: |
+          # A skipped or failed build keeps the version stored by the last successful one.
+          error="$RUNNER_TEMP/versions-error"
+          if ! aws s3api get-object --bucket "$S3_BUCKET" --key "$S3_PREFIX/versions.json" previous-versions.json >/dev/null 2>"$error"; then
+            if grep -Fq 'NoSuchKey' "$error"; then
+              echo '{}' > previous-versions.json
+            else
+              cat "$error" >&2
+              exit 1
+            fi
+          fi
+          jq -n \
+            --slurpfile previous previous-versions.json \
+            --arg dev "$VERSION_DEV" \
+            '$previous[0] + ({"dev": $dev}
+              | with_entries(select(.value != "")))' > versions.json
+
+          aws s3api list-objects-v2 \
+            --bucket "$S3_BUCKET" \
+            --prefix "$S3_PREFIX/" \
+            --query 'Contents[?Size > `0`].{key: Key, size: Size, modified: LastModified}' \
+            --output json > objects.json
+
+          {
+            echo '<!doctype html>'
+            echo '<meta charset="utf-8">'
+            echo '<title>defguard-mobile nightly builds</title>'
+            echo '<style>body{font-family:sans-serif;margin:2rem}table{border-collapse:collapse;margin-bottom:2rem}th,td{padding:.3rem 1.5rem .3rem 0;border-bottom:1px solid #ddd;white-space:nowrap}</style>'
+            echo '<h1>defguard-mobile nightly builds</h1>'
+            jq -r --slurpfile versions versions.json '
+              (. // [])
+              | map(select(.key | test("^[^/]+/[^/]+/[^/]+\\.apk$")))
+              | group_by(.key | split("/")[1])
+              | map(sort_by(.modified) | reverse)
+              | sort_by(.[0].modified) | reverse
+              | .[]
+              | (.[0].key | split("/")[1]) as $directory
+              | ($versions[0][$directory] // "unknown") as $version
+              | "<h2>\($directory) (\($version))</h2>",
+                "<table><tr><th align=\"left\">File</th><th align=\"right\">Size</th><th align=\"left\">Uploaded on (UTC)</th></tr>",
+                (.[] | "<tr><td><a href=\"/\(.key)\">\(.key | split("/")[2])</a></td><td align=\"right\">\((.size / 104857.6 | round) / 10) MiB</td><td>\(.modified[0:10]) \(.modified[11:16])</td></tr>"),
+                "</table>"
+            ' objects.json
+          } > index.html
+          cat index.html
+          aws s3 cp --acl public-read --content-type text/html \
+            index.html "s3://$S3_BUCKET/$S3_PREFIX/index.html"
+          aws s3 cp versions.json "s3://$S3_BUCKET/$S3_PREFIX/versions.json"
+
+  alert:
+    needs: [build, publish-index]
+    if: failure()
+    runs-on: ubuntu-latest
+    steps:
+      - name: File alert issue
+        uses: DefGuard/ci-workflows/actions/alert-issue@v1.0.1
+        with:
+          source: android-nightly
+          repo: ${{ github.repository }}
+          branch: dev
+          failure_summary: Android nightly build failed
+          run_link: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        env:
+          ALERT_TOKEN: ${{ secrets.ALERT_TOKEN }}
+          SPRINT_PROJECT_NUMBER: ${{ vars.SPRINT_PROJECT_NUMBER }}
