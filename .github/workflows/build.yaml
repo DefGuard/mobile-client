@@ -28,10 +28,10 @@ jobs:
           submodules: "recursive"
 
       - name: Setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
@@ -100,10 +100,10 @@ jobs:
           java-version: "17"
 
       - name: Setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Accept licenses
         run: yes | flutter doctor --android-licenses
@@ -170,10 +170,10 @@ jobs:
           java-version: "17"
 
       - name: Setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir "$JAVA_HOME"

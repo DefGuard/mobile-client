@@ -53,10 +53,10 @@ jobs:
           scanners: "vuln"
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: get deps
         run: flutter pub get
@@ -81,10 +81,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Set up Java
         uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
@@ -134,10 +134,10 @@ jobs:
           submodules: "recursive"
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: get deps
         run: flutter pub get
@@ -158,10 +158,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: get deps
         run: flutter pub get
@@ -182,10 +182,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
       - name: Set up Java
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
         with:
@@ -227,10 +227,10 @@ jobs:
           packages: platform-tools build-tools;36.0.0 platforms;android-36 platforms;android-37.0 ndk;28.2.13676358
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir "$JAVA_HOME"
@@ -270,10 +270,10 @@ jobs:
         with:
           packages: tools platform-tools build-tools;36.0.0 platforms;android-37.0 ndk;28.2.13676358
       - name: Set up Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir "$JAVA_HOME"
       - name: Get client dependencies
@@ -319,10 +319,10 @@ jobs:
           submodules: "recursive"
 
       - name: setup flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.47.9
+          flutter-version: 3.50.3
 
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
