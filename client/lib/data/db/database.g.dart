@@ -2344,10 +2344,11 @@ class $$DefguardInstancesTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (locationsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       DefguardInstance,
                       $DefguardInstancesTable,
-                      Location
+                      Location,
+                      $LocationsTable
                     >(
                       currentTable: table,
                       referencedTable: $$DefguardInstancesTableReferences
@@ -2358,8 +2359,8 @@ class $$DefguardInstancesTableTableManager
                             table,
                             p0,
                           ).locationsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where((e) => e.instance == item.id),
+                      currentColumn: 'id',
+                      referencedColumn: 'instance',
                       typedResults: items,
                     ),
                 ];
