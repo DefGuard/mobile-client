@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { prepareBiometrics, resetFaceId } from "./helpers/biometrics.js";
-import { projectRoot, sharedConfig } from "./wdio.shared.conf.js";
+import { projectRoot, results, sharedConfig } from "./wdio.shared.conf.js";
 
 const BUNDLE_ID = "net.defguard.mobile";
 const APP_BUNDLE = "../client/build/ios/iphonesimulator/Runner.app";
@@ -114,9 +114,11 @@ const assertSimulatorArtifact = () => {
 };
 
 const udid = resolveSimulatorUdid();
+const iosResults = results("ios");
 
 export const config: WebdriverIO.Config = {
 	...sharedConfig,
+	reporters: iosResults.reporters,
 
 	capabilities: [
 		{
@@ -134,13 +136,17 @@ export const config: WebdriverIO.Config = {
 		} as WebdriverIO.Capabilities,
 	],
 
-	onPrepare: assertSimulatorArtifact,
+	onPrepare: () => {
+		iosResults.clear();
+		assertSimulatorArtifact();
+	},
 
 	before: prepareBiometrics,
 
 	after: resetFaceId,
 
-	onComplete: () => {
+	onComplete: (exitCode: number) => {
+		iosResults.merge(exitCode);
 		spawnSync("xcrun", ["simctl", "shutdown", udid]);
 	},
 };

@@ -22,7 +22,7 @@ describe("instance delete", () => {
 		}
 	});
 
-	it("deletes the instance", async () => {
+	it("deletes the instance @scenario:mobile-instances-deleting-an-instance", async () => {
 		fixture = await core.createEnrollmentFixture();
 
 		await completeEnrollment(fixture);

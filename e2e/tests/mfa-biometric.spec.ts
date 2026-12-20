@@ -38,7 +38,7 @@ describe("biometric mfa", () => {
 		}
 	});
 
-	it("connects to an mfa location with a fingerprint", async () => {
+	it("connects to an mfa location with a fingerprint @scenario:mobile-vpn-connecting-to-location-mfa-biometry", async () => {
 		previousMfaEnabled = await core.setLocationMfaEnabled(networkId, true);
 		fixture = await core.createEnrollmentFixture();
 

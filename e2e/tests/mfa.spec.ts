@@ -38,7 +38,7 @@ describe("mfa connection", () => {
 		}
 	});
 
-	it("connects to an mfa location with a totp code", async () => {
+	it("connects to an mfa location with a totp code @scenario:mobile-vpn-connecting-to-location-mfa-totp", async () => {
 		previousMfaEnabled = await core.setLocationMfaEnabled(networkId, true);
 		fixture = await core.createEnrollmentFixture();
 

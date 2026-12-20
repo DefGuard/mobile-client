@@ -20,7 +20,7 @@ describe("instance refresh", () => {
 		}
 	});
 
-	it("refreshes the instance configuration", async () => {
+	it("refreshes the instance configuration @scenario:mobile-instances-refresh-instance-configuration", async () => {
 		fixture = await core.createEnrollmentFixture();
 
 		await completeEnrollment(fixture);

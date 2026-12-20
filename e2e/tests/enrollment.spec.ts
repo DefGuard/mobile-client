@@ -25,7 +25,7 @@ describe("instance enrollment", () => {
 		}
 	});
 
-	it("adds an instance manually", async () => {
+	it("adds an instance manually @scenario:mobile-instances-adding-an-instance-manually", async () => {
 		fixture = await core.createEnrollmentFixture();
 
 		await completeEnrollment(fixture);

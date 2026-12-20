@@ -7,7 +7,7 @@ import {
 	DEVICE_PIN,
 	prepareBiometrics,
 } from "./helpers/biometrics.js";
-import { projectRoot, sharedConfig } from "./wdio.shared.conf.js";
+import { projectRoot, results, sharedConfig } from "./wdio.shared.conf.js";
 
 const APP_PACKAGE = "net.defguard.mobile";
 const APP_ACTIVITY = ".MainActivity";
@@ -76,6 +76,7 @@ process.env.ANDROID_SDK_ROOT = sdkRoot;
 const avd = resolveAvd();
 const apk = path.resolve(projectRoot, APK_PATH);
 const adbPath = path.join(sdkRoot, "platform-tools", "adb");
+const androidResults = results("android");
 
 const adb = (...args: string[]) =>
 	spawnSync(adbPath, args, { encoding: "utf8" }).stdout ?? "";
@@ -89,6 +90,7 @@ const resetDeviceLock = () => {
 
 export const config: WebdriverIO.Config = {
 	...sharedConfig,
+	reporters: androidResults.reporters,
 
 	capabilities: [
 		{
@@ -111,6 +113,7 @@ export const config: WebdriverIO.Config = {
 	],
 
 	onPrepare: () => {
+		androidResults.clear();
 		if (!fs.existsSync(apk)) {
 			throw new Error(
 				`Application artifact not found: ${apk}\nRun pnpm build:android first`,
@@ -135,5 +138,8 @@ export const config: WebdriverIO.Config = {
 		}
 	},
 
-	onComplete: resetDeviceLock,
+	onComplete: (exitCode: number) => {
+		androidResults.merge(exitCode);
+		resetDeviceLock();
+	},
 };

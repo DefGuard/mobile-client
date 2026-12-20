@@ -41,7 +41,7 @@ describe("vpn connection", () => {
 		}
 	});
 
-	it("connects to a location with predefined and all traffic", async () => {
+	it("connects to a location with predefined and all traffic @scenario:mobile-vpn-connecting-to-location-no-mfa", async () => {
 		previousMfaEnabled = await core.setLocationMfaEnabled(networkId, false);
 		fixture = await core.createEnrollmentFixture();
 

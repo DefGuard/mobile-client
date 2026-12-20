@@ -13,6 +13,9 @@ concurrency:
 
 jobs:
   e2e-android:
+    # DefGuard/testing gathers the results of jobs named test-<name> from the artifact
+    # e2e-results-<name> (.github/scripts/fetch-e2e-results.sh there)
+    name: test-android
     runs-on: [self-hosted, macOS, native]
     concurrency:
       group: mobile-e2e
@@ -110,7 +113,16 @@ jobs:
           emulator-options: -no-snapshot -no-audio -no-boot-anim
           script: cd "$GITHUB_WORKSPACE/e2e" && { pnpm test:android --logLevel warn || { tail -n 80 logs/wdio-appium.log; exit 1; }; }
 
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-results-android
+          path: e2e/results
+          retention-days: 14
+
   e2e-ios:
+    name: test-ios
     needs: [e2e-android]
     if: success() || failure()
     runs-on: [self-hosted, macOS, native]
@@ -196,6 +208,14 @@ jobs:
           PROXY_URL: ${{ secrets.E2E_PROXY_URL }}
           CORE_ADMIN_PASSWORD: ${{ secrets.E2E_CORE_ADMIN_PASSWORD }}
           NETWORK_NAME: ${{ secrets.E2E_NETWORK_NAME || 'e2e' }}
+
+      - name: Upload test results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: e2e-results-ios
+          path: e2e/results
+          retention-days: 14
 
   lint-e2e:
     runs-on: [self-hosted, Linux, X64]
