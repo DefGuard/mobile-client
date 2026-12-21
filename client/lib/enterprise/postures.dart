@@ -1,5 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:mobile/data/client_identity.dart';
+import 'package:mobile/data/proxy/possession.dart';
 
 part 'postures.g.dart';
 
@@ -100,18 +101,21 @@ class DevicePostureData {
   Map<String, dynamic> toJson() => _$DevicePostureDataToJson(this);
 }
 
-@JsonSerializable()
+@JsonSerializable(explicitToJson: true)
 class PostureConnectRequest {
   final int locationId;
   final String pubkey;
   final DevicePostureData devicePostureData;
   final String token;
+  @JsonKey(includeIfNull: false)
+  final PossessionProof? possessionChallengeSolution;
 
   const PostureConnectRequest({
     required this.locationId,
     required this.pubkey,
     required this.devicePostureData,
     required this.token,
+    this.possessionChallengeSolution,
   });
 
   factory PostureConnectRequest.fromJson(Map<String, dynamic> json) =>
@@ -120,16 +124,25 @@ class PostureConnectRequest {
   Map<String, dynamic> toJson() => _$PostureConnectRequestToJson(this);
 }
 
-@JsonSerializable()
 class PostureConnectResponse {
-  final String presharedKey;
+  final String? presharedKey;
+  final PossessionChallenge? challenge;
 
-  const PostureConnectResponse({required this.presharedKey});
+  const PostureConnectResponse._({this.presharedKey, this.challenge});
 
-  factory PostureConnectResponse.fromJson(Map<String, dynamic> json) =>
-      _$PostureConnectResponseFromJson(json);
-
-  Map<String, dynamic> toJson() => _$PostureConnectResponseToJson(this);
+  factory PostureConnectResponse.fromJson(Map<String, dynamic> json) {
+    final key = json['preshared_key'];
+    final challenge = json['possession_challenge'];
+    if (challenge != null && (key == null || key == '')) {
+      return PostureConnectResponse._(
+        challenge: PossessionChallenge.fromJson(challenge),
+      );
+    }
+    if (challenge == null && key is String && key.isNotEmpty) {
+      return PostureConnectResponse._(presharedKey: key);
+    }
+    throw const FormatException('Invalid posture connection response');
+  }
 }
 
 Future<DevicePostureData> getPosture() async {

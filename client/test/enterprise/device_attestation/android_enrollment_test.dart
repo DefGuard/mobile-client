@@ -5,9 +5,12 @@ import 'package:cookie_jar/cookie_jar.dart';
 import 'package:device_identity_plugin/device_identity_plugin.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
+import 'package:drift/native.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mobile/data/db/database.dart';
 import 'package:mobile/enterprise/device_attestation/android_enrollment.dart';
+import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/open/api.dart';
 
 const _alias = 'defguard-attestation-instance-42';
@@ -62,6 +65,7 @@ class _Edge implements HttpClientAdapter {
   final int attestationStatus;
   final bool timeout;
   final paths = <String>[];
+  Future<void> Function()? checkPending;
 
   @override
   Future<ResponseBody> fetch(
@@ -109,7 +113,7 @@ class _Edge implements HttpClientAdapter {
         },
       },
     });
-    expect(jsonDecode((await _storage.read(key: _alias))!), {'alias': _alias});
+    await checkPending?.call();
     if (timeout) {
       throw DioException.receiveTimeout(
         timeout: const Duration(seconds: 15),
@@ -139,22 +143,51 @@ class _Edge implements HttpClientAdapter {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+  late AppDatabase db;
+  late DefguardInstance instance;
+  late AndroidIdentityStore identities;
+
+  Future<DefguardInstance> storedInstance() =>
+      db.select(db.defguardInstances).getSingle();
+
+  setUp(() async {
+    FlutterSecureStorage.setMockInitialValues({});
+    db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db
+        .into(db.defguardInstances)
+        .insert(
+          DefguardInstancesCompanion.insert(
+            name: 'Test instance',
+            uuid: 'instance',
+            url: 'https://core.example',
+            deviceId: 42,
+            proxyUrl: 'https://edge.example',
+            username: 'test',
+            enterpriseEnabled: true,
+            pubKey: 'wireguard-key',
+            mfaKeysStored: false,
+          ),
+        );
+    instance = await storedInstance();
+    identities = AndroidIdentityStore(db, legacyStorage: _storage);
+  });
 
   Future<void> enroll(_Edge edge, _Keystore keystore) async {
     final dio = Dio()..httpClientAdapter = edge;
     addTearDown(dio.close);
     dio.interceptors.add(CookieManager(CookieJar()));
     await dio.post('https://edge.example/api/v1/enrollment/start');
+    edge.checkPending = () async {
+      final pending = await storedInstance();
+      expect(pending.androidIdentityAlias, _alias);
+      expect(pending.androidIdentityId, isNull);
+    };
     await AndroidEnrollmentAttestation(
       api: ProxyApi.forTesting(dio),
       keystore: keystore,
-      storage: _storage,
-    ).run(
-      Uri.parse('https://edge.example'),
-      instanceUuid: 'instance',
-      deviceId: 42,
-    );
+      identities: identities,
+    ).run(Uri.parse('https://edge.example'), instance: instance);
   }
 
   test(
@@ -165,10 +198,10 @@ void main() {
       await enroll(edge, keystore);
       expect(edge.paths, [_start, _finish]);
       expect(keystore.received, [0, 255, 128]);
-      expect(jsonDecode((await _storage.read(key: _alias))!), {
-        'alias': _alias,
-        'identity_id': 'registered-id',
-      });
+      final saved = await storedInstance();
+      expect(saved.androidIdentityAlias, _alias);
+      expect(saved.androidIdentityId, 'registered-id');
+      expect(await _storage.read(key: _alias), isNull);
     },
   );
 
@@ -178,19 +211,20 @@ void main() {
     await enroll(edge, keystore);
     expect(edge.paths, [_start]);
     expect(keystore.keys, isEmpty);
-    expect(await _storage.read(key: _alias), isNull);
+    expect((await storedInstance()).androidIdentityAlias, isNull);
   });
 
   test('a Keystore failure does not block enrollment', () async {
     final edge = _Edge();
     await enroll(edge, _Keystore(fail: true));
     expect(edge.paths, [_start]);
-    expect(await _storage.read(key: _alias), isNull);
+    expect((await storedInstance()).androidIdentityAlias, isNull);
   });
 
   test('an unverified response never marks the identity attested', () async {
     await enroll(_Edge(attestationStatus: 5), _Keystore());
-    expect(jsonDecode((await _storage.read(key: _alias))!), {'alias': _alias});
+    expect((await storedInstance()).androidIdentityAlias, _alias);
+    expect((await storedInstance()).androidIdentityId, isNull);
   });
 
   test(
@@ -200,11 +234,31 @@ void main() {
       final keystore = _Keystore();
       await enroll(edge, keystore);
       expect(keystore.keys, {_alias});
-      expect(jsonDecode((await _storage.read(key: _alias))!), {
-        'alias': _alias,
-      });
+      expect((await storedInstance()).androidIdentityAlias, _alias);
+      expect((await storedInstance()).androidIdentityId, isNull);
       await enroll(edge, keystore);
       expect(edge.paths, [_start, _finish]);
     },
   );
+
+  for (final identityId in [null, 'registered-id']) {
+    test(
+      'imports legacy Android identity metadata (confirmed: ${identityId != null})',
+      () async {
+        await _storage.write(
+          key: _alias,
+          value: jsonEncode({
+            'alias': _alias,
+            'identity_id': ?identityId,
+          }),
+        );
+        final imported = await identities.load(instance);
+        expect(imported.androidIdentityAlias, _alias);
+        expect(imported.androidIdentityId, identityId);
+        expect((await storedInstance()).androidIdentityAlias, _alias);
+        expect((await storedInstance()).androidIdentityId, identityId);
+        expect(await _storage.read(key: _alias), isNull);
+      },
+    );
+  }
 }

@@ -51,6 +51,9 @@ class DefguardInstances extends Table with AutoIncrementingPrimaryKey {
 
   TextColumn get mfaContract =>
       textEnum<MfaContract>().withDefault(const Constant('legacy'))();
+
+  TextColumn get androidIdentityAlias => text().nullable()();
+  TextColumn get androidIdentityId => text().nullable()();
 }
 
 @DataClassName('Location')
@@ -135,7 +138,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -222,6 +225,16 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(
             schema.defguardInstances,
             schema.defguardInstances.mfaContract,
+          );
+        },
+        from8To9: (m, schema) async {
+          await m.addColumn(
+            schema.defguardInstances,
+            schema.defguardInstances.androidIdentityAlias,
+          );
+          await m.addColumn(
+            schema.defguardInstances,
+            schema.defguardInstances.androidIdentityId,
           );
         },
       ),

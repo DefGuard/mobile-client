@@ -168,6 +168,29 @@ class $DefguardInstancesTable extends DefguardInstances
       ).withConverter<MfaContract>(
         $DefguardInstancesTable.$convertermfaContract,
       );
+  static const VerificationMeta _androidIdentityAliasMeta =
+      const VerificationMeta('androidIdentityAlias');
+  @override
+  late final GeneratedColumn<String> androidIdentityAlias =
+      GeneratedColumn<String>(
+        'android_identity_alias',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _androidIdentityIdMeta = const VerificationMeta(
+    'androidIdentityId',
+  );
+  @override
+  late final GeneratedColumn<String> androidIdentityId =
+      GeneratedColumn<String>(
+        'android_identity_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -184,6 +207,8 @@ class $DefguardInstancesTable extends DefguardInstances
     openidDisplayName,
     openidProviderKind,
     mfaContract,
+    androidIdentityAlias,
+    androidIdentityId,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -287,6 +312,24 @@ class $DefguardInstancesTable extends DefguardInstances
         ),
       );
     }
+    if (data.containsKey('android_identity_alias')) {
+      context.handle(
+        _androidIdentityAliasMeta,
+        androidIdentityAlias.isAcceptableOrUnknown(
+          data['android_identity_alias']!,
+          _androidIdentityAliasMeta,
+        ),
+      );
+    }
+    if (data.containsKey('android_identity_id')) {
+      context.handle(
+        _androidIdentityIdMeta,
+        androidIdentityId.isAcceptableOrUnknown(
+          data['android_identity_id']!,
+          _androidIdentityIdMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -360,6 +403,14 @@ class $DefguardInstancesTable extends DefguardInstances
           data['${effectivePrefix}mfa_contract'],
         )!,
       ),
+      androidIdentityAlias: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}android_identity_alias'],
+      ),
+      androidIdentityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}android_identity_id'],
+      ),
     );
   }
 
@@ -398,6 +449,8 @@ class DefguardInstance extends DataClass
   final String? openidDisplayName;
   final OpenIdProvider? openidProviderKind;
   final MfaContract mfaContract;
+  final String? androidIdentityAlias;
+  final String? androidIdentityId;
   const DefguardInstance({
     required this.id,
     required this.name,
@@ -413,6 +466,8 @@ class DefguardInstance extends DataClass
     this.openidDisplayName,
     this.openidProviderKind,
     required this.mfaContract,
+    this.androidIdentityAlias,
+    this.androidIdentityId,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -449,6 +504,12 @@ class DefguardInstance extends DataClass
         $DefguardInstancesTable.$convertermfaContract.toSql(mfaContract),
       );
     }
+    if (!nullToAbsent || androidIdentityAlias != null) {
+      map['android_identity_alias'] = Variable<String>(androidIdentityAlias);
+    }
+    if (!nullToAbsent || androidIdentityId != null) {
+      map['android_identity_id'] = Variable<String>(androidIdentityId);
+    }
     return map;
   }
 
@@ -472,6 +533,12 @@ class DefguardInstance extends DataClass
           ? const Value.absent()
           : Value(openidProviderKind),
       mfaContract: Value(mfaContract),
+      androidIdentityAlias: androidIdentityAlias == null && nullToAbsent
+          ? const Value.absent()
+          : Value(androidIdentityAlias),
+      androidIdentityId: androidIdentityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(androidIdentityId),
     );
   }
 
@@ -502,6 +569,12 @@ class DefguardInstance extends DataClass
       mfaContract: $DefguardInstancesTable.$convertermfaContract.fromJson(
         serializer.fromJson<String>(json['mfaContract']),
       ),
+      androidIdentityAlias: serializer.fromJson<String?>(
+        json['androidIdentityAlias'],
+      ),
+      androidIdentityId: serializer.fromJson<String?>(
+        json['androidIdentityId'],
+      ),
     );
   }
   @override
@@ -530,6 +603,8 @@ class DefguardInstance extends DataClass
       'mfaContract': serializer.toJson<String>(
         $DefguardInstancesTable.$convertermfaContract.toJson(mfaContract),
       ),
+      'androidIdentityAlias': serializer.toJson<String?>(androidIdentityAlias),
+      'androidIdentityId': serializer.toJson<String?>(androidIdentityId),
     };
   }
 
@@ -548,6 +623,8 @@ class DefguardInstance extends DataClass
     Value<String?> openidDisplayName = const Value.absent(),
     Value<OpenIdProvider?> openidProviderKind = const Value.absent(),
     MfaContract? mfaContract,
+    Value<String?> androidIdentityAlias = const Value.absent(),
+    Value<String?> androidIdentityId = const Value.absent(),
   }) => DefguardInstance(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -567,6 +644,12 @@ class DefguardInstance extends DataClass
         ? openidProviderKind.value
         : this.openidProviderKind,
     mfaContract: mfaContract ?? this.mfaContract,
+    androidIdentityAlias: androidIdentityAlias.present
+        ? androidIdentityAlias.value
+        : this.androidIdentityAlias,
+    androidIdentityId: androidIdentityId.present
+        ? androidIdentityId.value
+        : this.androidIdentityId,
   );
   DefguardInstance copyWithCompanion(DefguardInstancesCompanion data) {
     return DefguardInstance(
@@ -596,6 +679,12 @@ class DefguardInstance extends DataClass
       mfaContract: data.mfaContract.present
           ? data.mfaContract.value
           : this.mfaContract,
+      androidIdentityAlias: data.androidIdentityAlias.present
+          ? data.androidIdentityAlias.value
+          : this.androidIdentityAlias,
+      androidIdentityId: data.androidIdentityId.present
+          ? data.androidIdentityId.value
+          : this.androidIdentityId,
     );
   }
 
@@ -615,7 +704,9 @@ class DefguardInstance extends DataClass
           ..write('mfaKeysStored: $mfaKeysStored, ')
           ..write('openidDisplayName: $openidDisplayName, ')
           ..write('openidProviderKind: $openidProviderKind, ')
-          ..write('mfaContract: $mfaContract')
+          ..write('mfaContract: $mfaContract, ')
+          ..write('androidIdentityAlias: $androidIdentityAlias, ')
+          ..write('androidIdentityId: $androidIdentityId')
           ..write(')'))
         .toString();
   }
@@ -636,6 +727,8 @@ class DefguardInstance extends DataClass
     openidDisplayName,
     openidProviderKind,
     mfaContract,
+    androidIdentityAlias,
+    androidIdentityId,
   );
   @override
   bool operator ==(Object other) =>
@@ -654,7 +747,9 @@ class DefguardInstance extends DataClass
           other.mfaKeysStored == this.mfaKeysStored &&
           other.openidDisplayName == this.openidDisplayName &&
           other.openidProviderKind == this.openidProviderKind &&
-          other.mfaContract == this.mfaContract);
+          other.mfaContract == this.mfaContract &&
+          other.androidIdentityAlias == this.androidIdentityAlias &&
+          other.androidIdentityId == this.androidIdentityId);
 }
 
 class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
@@ -672,6 +767,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
   final Value<String?> openidDisplayName;
   final Value<OpenIdProvider?> openidProviderKind;
   final Value<MfaContract> mfaContract;
+  final Value<String?> androidIdentityAlias;
+  final Value<String?> androidIdentityId;
   const DefguardInstancesCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -687,6 +784,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
     this.openidDisplayName = const Value.absent(),
     this.openidProviderKind = const Value.absent(),
     this.mfaContract = const Value.absent(),
+    this.androidIdentityAlias = const Value.absent(),
+    this.androidIdentityId = const Value.absent(),
   });
   DefguardInstancesCompanion.insert({
     this.id = const Value.absent(),
@@ -703,6 +802,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
     this.openidDisplayName = const Value.absent(),
     this.openidProviderKind = const Value.absent(),
     this.mfaContract = const Value.absent(),
+    this.androidIdentityAlias = const Value.absent(),
+    this.androidIdentityId = const Value.absent(),
   }) : name = Value(name),
        uuid = Value(uuid),
        url = Value(url),
@@ -727,6 +828,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
     Expression<String>? openidDisplayName,
     Expression<String>? openidProviderKind,
     Expression<String>? mfaContract,
+    Expression<String>? androidIdentityAlias,
+    Expression<String>? androidIdentityId,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -745,6 +848,9 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
       if (openidProviderKind != null)
         'openid_provider_kind': openidProviderKind,
       if (mfaContract != null) 'mfa_contract': mfaContract,
+      if (androidIdentityAlias != null)
+        'android_identity_alias': androidIdentityAlias,
+      if (androidIdentityId != null) 'android_identity_id': androidIdentityId,
     });
   }
 
@@ -763,6 +869,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
     Value<String?>? openidDisplayName,
     Value<OpenIdProvider?>? openidProviderKind,
     Value<MfaContract>? mfaContract,
+    Value<String?>? androidIdentityAlias,
+    Value<String?>? androidIdentityId,
   }) {
     return DefguardInstancesCompanion(
       id: id ?? this.id,
@@ -779,6 +887,8 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
       openidDisplayName: openidDisplayName ?? this.openidDisplayName,
       openidProviderKind: openidProviderKind ?? this.openidProviderKind,
       mfaContract: mfaContract ?? this.mfaContract,
+      androidIdentityAlias: androidIdentityAlias ?? this.androidIdentityAlias,
+      androidIdentityId: androidIdentityId ?? this.androidIdentityId,
     );
   }
 
@@ -837,6 +947,14 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
         $DefguardInstancesTable.$convertermfaContract.toSql(mfaContract.value),
       );
     }
+    if (androidIdentityAlias.present) {
+      map['android_identity_alias'] = Variable<String>(
+        androidIdentityAlias.value,
+      );
+    }
+    if (androidIdentityId.present) {
+      map['android_identity_id'] = Variable<String>(androidIdentityId.value);
+    }
     return map;
   }
 
@@ -856,7 +974,9 @@ class DefguardInstancesCompanion extends UpdateCompanion<DefguardInstance> {
           ..write('mfaKeysStored: $mfaKeysStored, ')
           ..write('openidDisplayName: $openidDisplayName, ')
           ..write('openidProviderKind: $openidProviderKind, ')
-          ..write('mfaContract: $mfaContract')
+          ..write('mfaContract: $mfaContract, ')
+          ..write('androidIdentityAlias: $androidIdentityAlias, ')
+          ..write('androidIdentityId: $androidIdentityId')
           ..write(')'))
         .toString();
   }
@@ -1898,6 +2018,8 @@ typedef $$DefguardInstancesTableCreateCompanionBuilder =
       Value<String?> openidDisplayName,
       Value<OpenIdProvider?> openidProviderKind,
       Value<MfaContract> mfaContract,
+      Value<String?> androidIdentityAlias,
+      Value<String?> androidIdentityId,
     });
 typedef $$DefguardInstancesTableUpdateCompanionBuilder =
     DefguardInstancesCompanion Function({
@@ -1915,6 +2037,8 @@ typedef $$DefguardInstancesTableUpdateCompanionBuilder =
       Value<String?> openidDisplayName,
       Value<OpenIdProvider?> openidProviderKind,
       Value<MfaContract> mfaContract,
+      Value<String?> androidIdentityAlias,
+      Value<String?> androidIdentityId,
     });
 
 final class $$DefguardInstancesTableReferences
@@ -2031,6 +2155,16 @@ class $$DefguardInstancesTableFilterComposer
     builder: (column) => ColumnWithTypeConverterFilters(column),
   );
 
+  ColumnFilters<String> get androidIdentityAlias => $composableBuilder(
+    column: $table.androidIdentityAlias,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get androidIdentityId => $composableBuilder(
+    column: $table.androidIdentityId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> locationsRefs(
     Expression<bool> Function($$LocationsTableFilterComposer f) f,
   ) {
@@ -2135,6 +2269,16 @@ class $$DefguardInstancesTableOrderingComposer
     column: $table.mfaContract,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get androidIdentityAlias => $composableBuilder(
+    column: $table.androidIdentityAlias,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get androidIdentityId => $composableBuilder(
+    column: $table.androidIdentityId,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$DefguardInstancesTableAnnotationComposer
@@ -2202,6 +2346,16 @@ class $$DefguardInstancesTableAnnotationComposer
         column: $table.mfaContract,
         builder: (column) => column,
       );
+
+  GeneratedColumn<String> get androidIdentityAlias => $composableBuilder(
+    column: $table.androidIdentityAlias,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get androidIdentityId => $composableBuilder(
+    column: $table.androidIdentityId,
+    builder: (column) => column,
+  );
 
   Expression<T> locationsRefs<T extends Object>(
     Expression<T> Function($$LocationsTableAnnotationComposer a) f,
@@ -2278,6 +2432,8 @@ class $$DefguardInstancesTableTableManager
                 Value<OpenIdProvider?> openidProviderKind =
                     const Value.absent(),
                 Value<MfaContract> mfaContract = const Value.absent(),
+                Value<String?> androidIdentityAlias = const Value.absent(),
+                Value<String?> androidIdentityId = const Value.absent(),
               }) => DefguardInstancesCompanion(
                 id: id,
                 name: name,
@@ -2293,6 +2449,8 @@ class $$DefguardInstancesTableTableManager
                 openidDisplayName: openidDisplayName,
                 openidProviderKind: openidProviderKind,
                 mfaContract: mfaContract,
+                androidIdentityAlias: androidIdentityAlias,
+                androidIdentityId: androidIdentityId,
               ),
           createCompanionCallback:
               ({
@@ -2312,6 +2470,8 @@ class $$DefguardInstancesTableTableManager
                 Value<OpenIdProvider?> openidProviderKind =
                     const Value.absent(),
                 Value<MfaContract> mfaContract = const Value.absent(),
+                Value<String?> androidIdentityAlias = const Value.absent(),
+                Value<String?> androidIdentityId = const Value.absent(),
               }) => DefguardInstancesCompanion.insert(
                 id: id,
                 name: name,
@@ -2327,6 +2487,8 @@ class $$DefguardInstancesTableTableManager
                 openidDisplayName: openidDisplayName,
                 openidProviderKind: openidProviderKind,
                 mfaContract: mfaContract,
+                androidIdentityAlias: androidIdentityAlias,
+                androidIdentityId: androidIdentityId,
               ),
           withReferenceMapper: (p0) => p0
               .map(

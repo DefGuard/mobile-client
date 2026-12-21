@@ -1,21 +1,25 @@
 import 'package:json_annotation/json_annotation.dart';
 import 'package:mobile/data/db/enums.dart';
+import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/enterprise/postures.dart';
 
 part 'mfa_flow.g.dart';
 
-@JsonSerializable(createFactory: false)
+@JsonSerializable(createFactory: false, explicitToJson: true)
 class MfaFlowStartRequest {
   final int locationId;
   final String pubkey;
   final DevicePostureData? postureData;
   final List<MfaMethod> selectedMethods;
+  @JsonKey(includeIfNull: false)
+  final PossessionProof? possessionChallengeSolution;
 
   const MfaFlowStartRequest({
     required this.locationId,
     required this.pubkey,
     this.postureData,
     required this.selectedMethods,
+    this.possessionChallengeSolution,
   });
 
   Map<String, dynamic> toJson() => _$MfaFlowStartRequestToJson(this);
@@ -69,6 +73,12 @@ final class MfaFlowRejected extends MfaFlowStartOutcome {
   }
 }
 
+final class MfaFlowPossessionRequired extends MfaFlowStartOutcome {
+  final PossessionChallenge challenge;
+
+  const MfaFlowPossessionRequired(this.challenge);
+}
+
 final class MfaFlowStartUnknown extends MfaFlowStartOutcome {
   const MfaFlowStartUnknown();
 }
@@ -85,6 +95,9 @@ class MfaFlowStartResponse {
         ),
         ('Rejected', final body) => MfaFlowStartResponse(
           MfaFlowRejected.fromJson(body),
+        ),
+        ('PossessionChallenge', final body) => MfaFlowStartResponse(
+          MfaFlowPossessionRequired(PossessionChallenge.fromJson(body)),
         ),
         _ => const MfaFlowStartResponse(MfaFlowStartUnknown()),
       };

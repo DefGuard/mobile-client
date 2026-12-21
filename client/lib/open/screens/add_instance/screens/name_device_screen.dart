@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/data/proxy/enrollment.dart';
 import 'package:mobile/enterprise/device_attestation/android_enrollment.dart';
+import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/logging.dart';
 import 'package:mobile/open/screens/add_instance/cancel_enrollment_dialog.dart';
 import 'package:mobile/open/screens/add_instance/generate_wireguard.dart';
@@ -103,11 +104,10 @@ class NameDeviceScreen extends HookConsumerWidget {
     }
 
     if (Platform.isAndroid) {
-      await AndroidEnrollmentAttestation(api: proxyApi).run(
-        screenData.proxyUrl,
-        instanceUuid: uuid,
-        deviceId: deviceId,
-      );
+      await AndroidEnrollmentAttestation(
+        api: proxyApi,
+        identities: AndroidIdentityStore(db),
+      ).run(screenData.proxyUrl, instance: instance);
     }
     return instance;
   }
