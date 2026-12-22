@@ -17,6 +17,15 @@ class DeviceIdentityPlugin {
     challengeData,
   );
 
+  Future<String> createAppAttestKey() =>
+      DeviceIdentityPluginPlatform.instance.createAppAttestKey();
+
+  Future<Uint8List> attestAppAttestKey(String keyId, Uint8List challengeData) =>
+      DeviceIdentityPluginPlatform.instance.attestAppAttestKey(
+        keyId,
+        challengeData,
+      );
+
   Future<Uint8List> signPossession(String alias, Uint8List data) =>
       DeviceIdentityPluginPlatform.instance.signPossession(alias, data);
 

@@ -117,7 +117,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: run swift-format
-        run: xcrun swift-format lint --strict --recursive qr_plugin/ios wireguard_plugin/darwin
+        run: xcrun swift-format lint --strict --recursive qr_plugin/ios wireguard_plugin/darwin client/lib/enterprise/device_identity_plugin/ios
 
   flutter-test:
     name: Run Flutter tests
