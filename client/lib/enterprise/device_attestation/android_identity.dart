@@ -1,74 +1,21 @@
-import 'dart:convert';
-
 import 'package:device_identity_plugin/device_identity_plugin.dart';
 import 'package:drift/drift.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/logging.dart';
-import 'package:mobile/utils/keychain.dart';
 
 class AndroidIdentityStore {
   final AppDatabase db;
-  final FlutterSecureStorage legacyStorage;
 
-  const AndroidIdentityStore(this.db, {this.legacyStorage = secureStorage});
+  const AndroidIdentityStore(this.db);
 
   String aliasFor(DefguardInstance instance) =>
       'defguard-attestation-${instance.uuid}-${instance.deviceId}';
 
-  Future<DefguardInstance> load(DefguardInstance instance) async {
-    final current = await _row(instance).getSingle();
-    if (current.androidIdentityAlias != null) return current;
-
-    // Development builds stored these two fields in secure storage. Import both
-    // states, including an alias that has no confirmed Finish response yet.
-    final alias = aliasFor(current);
-    final legacy = await legacyStorage.read(key: alias);
-    if (legacy == null) return current;
-    final Object? metadata;
-    try {
-      metadata = jsonDecode(legacy);
-    } on FormatException {
-      throw const PossessionProofException(
-        'The stored Android identity is invalid.',
-      );
-    }
-    if (metadata is! Map<String, dynamic> || metadata['alias'] != alias) {
-      throw const PossessionProofException(
-        'The stored Android identity is invalid.',
-      );
-    }
-    final identityId = metadata['identity_id'];
-    if (identityId != null && (identityId is! String || identityId.isEmpty)) {
-      throw const PossessionProofException(
-        'The stored Android identity is invalid.',
-      );
-    }
-    await (db.update(db.defguardInstances)..where(
-          (row) =>
-              row.id.equals(current.id) & row.androidIdentityAlias.isNull(),
-        ))
-        .write(
-          DefguardInstancesCompanion(
-            androidIdentityAlias: Value(alias),
-            androidIdentityId: Value(identityId as String?),
-          ),
-        );
-    final imported = await _row(instance).getSingle();
-    try {
-      await legacyStorage.delete(key: alias);
-    } catch (_) {
-      talker.warning('Could not remove legacy Android identity metadata');
-    }
-    return imported;
-  }
-
-  SimpleSelectStatement<$DefguardInstancesTable, DefguardInstance> _row(
-    DefguardInstance instance,
-  ) =>
-      db.select(db.defguardInstances)
-        ..where((row) => row.id.equals(instance.id));
+  Future<DefguardInstance> load(DefguardInstance instance) =>
+      (db.select(db.defguardInstances)
+            ..where((row) => row.id.equals(instance.id)))
+          .getSingle();
 
   Future<void> save(
     DefguardInstance instance,

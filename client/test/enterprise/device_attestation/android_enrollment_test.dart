@@ -6,7 +6,6 @@ import 'package:device_identity_plugin/device_identity_plugin.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:drift/native.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/enterprise/device_attestation/android_enrollment.dart';
@@ -16,7 +15,6 @@ import 'package:mobile/open/api.dart';
 const _alias = 'defguard-attestation-instance-42';
 const _start = '/api/v1/enrollment/attestation/start';
 const _finish = '/api/v1/enrollment/attestation/finish';
-const _storage = FlutterSecureStorage();
 const _challenge = {
   'challenge': {
     'session_id': 'challenge-id',
@@ -151,7 +149,6 @@ void main() {
       db.select(db.defguardInstances).getSingle();
 
   setUp(() async {
-    FlutterSecureStorage.setMockInitialValues({});
     db = AppDatabase(NativeDatabase.memory());
     addTearDown(db.close);
     await db
@@ -170,7 +167,7 @@ void main() {
           ),
         );
     instance = await storedInstance();
-    identities = AndroidIdentityStore(db, legacyStorage: _storage);
+    identities = AndroidIdentityStore(db);
   });
 
   Future<void> enroll(_Edge edge, _Keystore keystore) async {
@@ -201,7 +198,6 @@ void main() {
       final saved = await storedInstance();
       expect(saved.androidIdentityAlias, _alias);
       expect(saved.androidIdentityId, 'registered-id');
-      expect(await _storage.read(key: _alias), isNull);
     },
   );
 
@@ -240,25 +236,4 @@ void main() {
       expect(edge.paths, [_start, _finish]);
     },
   );
-
-  for (final identityId in [null, 'registered-id']) {
-    test(
-      'imports legacy Android identity metadata (confirmed: ${identityId != null})',
-      () async {
-        await _storage.write(
-          key: _alias,
-          value: jsonEncode({
-            'alias': _alias,
-            'identity_id': ?identityId,
-          }),
-        );
-        final imported = await identities.load(instance);
-        expect(imported.androidIdentityAlias, _alias);
-        expect(imported.androidIdentityId, identityId);
-        expect((await storedInstance()).androidIdentityAlias, _alias);
-        expect((await storedInstance()).androidIdentityId, identityId);
-        expect(await _storage.read(key: _alias), isNull);
-      },
-    );
-  }
 }
