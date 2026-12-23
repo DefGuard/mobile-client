@@ -56,7 +56,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: get deps
         run: flutter pub get
@@ -84,7 +84,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: Set up Java
         uses: actions/setup-java@e9fbacdec3bb3b6036605a3e6f7995d66773a8c6 # v3
@@ -137,7 +137,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: get deps
         run: flutter pub get
@@ -161,7 +161,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: get deps
         run: flutter pub get
@@ -185,7 +185,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
       - name: Set up Java
         uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
         with:
@@ -230,7 +230,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir "$JAVA_HOME"
@@ -273,7 +273,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
       - name: Configure Flutter JDK
         run: flutter config --jdk-dir "$JAVA_HOME"
       - name: Get client dependencies
@@ -322,7 +322,7 @@ jobs:
         uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
         with:
           channel: stable
-          flutter-version: 3.50.3
+          flutter-version: 3.50.4
 
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
