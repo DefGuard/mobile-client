@@ -48,7 +48,7 @@ void main() {
   });
 
   test(
-    'MFA and attestation requests, responses, and errors are excluded from Dio logs',
+    'MFA, posture and attestation requests, responses, and errors are excluded from Dio logs',
     () {
       final logger = dio.interceptors.whereType<TalkerDioLogger>().single;
       final settings = logger.settings;
@@ -63,6 +63,7 @@ void main() {
         'https://proxy.example/api/v1/mfa-flow/approve',
         'https://proxy.example/api/v1/enrollment/attestation/start',
         'https://proxy.example/api/v1/enrollment/attestation/finish',
+        'https://proxy.example/api/v1/posture/connect',
       ]) {
         final request = RequestOptions(path: path);
         expect(settings.requestFilter!(request), isFalse);
