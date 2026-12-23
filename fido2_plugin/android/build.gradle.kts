@@ -53,7 +53,7 @@ kotlin {
 }
 
 dependencies {
-    val yubikitVersion = "3.2.1"
+    val yubikitVersion = "3.4.0"
     implementation("com.yubico.yubikit:android:$yubikitVersion")
     implementation("com.yubico.yubikit:fido:$yubikitVersion")
 }
