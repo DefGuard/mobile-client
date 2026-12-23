@@ -210,6 +210,8 @@ class MfaFlowProxyTransport implements MfaTransport {
     required List<MfaMethod> plan,
     DevicePostureData? postureData,
   }) async {
+    // Core binds the challenge to the method order. Keep the same plan
+    // across both Start requests even if the caller changes its list.
     final selectedMethods = List<MfaMethod>.unmodifiable(plan);
     final response = await requestWithPossessionProof(
       send: (proof) => _api.startMfaFlow(

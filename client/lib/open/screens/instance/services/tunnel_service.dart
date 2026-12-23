@@ -121,6 +121,8 @@ class TunnelService {
     );
     MfaMethod? authorizedWith;
 
+    // Defer the Keystore lookup so a missing key only blocks connections
+    // that require proof.
     final signPossession = Platform.isAndroid
         ? AndroidPossessionSigner(AndroidIdentityStore(db), instance).sign
         : null;

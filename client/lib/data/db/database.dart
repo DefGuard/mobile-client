@@ -52,7 +52,11 @@ class DefguardInstances extends Table with AutoIncrementingPrimaryKey {
   TextColumn get mfaContract =>
       textEnum<MfaContract>().withDefault(const Constant('legacy'))();
 
+  // The alias identifies the private key in Keystore. An alias alone means the
+  // client has no confirmation that Core registered the key.
   TextColumn get androidIdentityAlias => text().nullable()();
+
+  // Core returns this ID on successful attestation. VPN proofs require it.
   TextColumn get androidIdentityId => text().nullable()();
 }
 

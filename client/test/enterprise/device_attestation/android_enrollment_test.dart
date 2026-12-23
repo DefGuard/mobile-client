@@ -111,6 +111,8 @@ class _Edge implements HttpClientAdapter {
         },
       },
     });
+    // Inspect Drift while Finish is in flight. A check after enrollment
+    // would miss a client that saved the alias only after the response.
     await checkPending?.call();
     if (timeout) {
       throw DioException.receiveTimeout(

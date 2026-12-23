@@ -133,6 +133,8 @@ class PostureConnectResponse {
   factory PostureConnectResponse.fromJson(Map<String, dynamic> json) {
     final key = json['preshared_key'];
     final challenge = json['possession_challenge'];
+    // A challenge withholds authorization. Reject a response that also
+    // supplies a usable PSK instead of guessing which result to honor.
     if (challenge != null && (key == null || key == '')) {
       return PostureConnectResponse._(
         challenge: PossessionChallenge.fromJson(challenge),

@@ -9,6 +9,8 @@ class AndroidIdentityStore {
 
   const AndroidIdentityStore(this.db);
 
+  // Device IDs are local to a Core instance. Include its UUID so two
+  // instances can enroll the same device number on this phone.
   String aliasFor(DefguardInstance instance) =>
       'defguard-attestation-${instance.uuid}-${instance.deviceId}';
 
@@ -24,6 +26,7 @@ class AndroidIdentityStore {
     final current = await load(instance);
     final alias = current.androidIdentityAlias;
     if (alias == null) return;
+    // A mismatched alias could delete another instance's key.
     if (alias != aliasFor(current)) {
       throw StateError('Android identity alias does not match the instance');
     }
@@ -44,6 +47,8 @@ class AndroidIdentityStore {
             androidIdentityId: Value(identityId),
           ),
         );
+    // If the instance disappeared, enrollment must not proceed to Finish
+    // with a key the client can no longer look up.
     if (updated != 1) {
       throw StateError('The Android identity instance no longer exists');
     }
@@ -69,6 +74,7 @@ class AndroidPossessionSigner {
       final identity = await identities.load(instance);
       final alias = identity.androidIdentityAlias;
       final identityId = identity.androidIdentityId;
+      // Only a confirmed enrollment links this local key to an ID known to Core.
       if (alias == null ||
           alias.isEmpty ||
           identityId == null ||

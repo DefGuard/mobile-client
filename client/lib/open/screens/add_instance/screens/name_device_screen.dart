@@ -104,6 +104,8 @@ class NameDeviceScreen extends HookConsumerWidget {
     }
 
     if (Platform.isAndroid) {
+      // Use the active enrollment session after saving the configuration so
+      // an attestation failure cannot undo device registration.
       await AndroidEnrollmentAttestation(
         api: proxyApi,
         identities: AndroidIdentityStore(db),

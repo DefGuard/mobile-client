@@ -73,6 +73,7 @@ final class MfaFlowRejected extends MfaFlowStartOutcome {
   }
 }
 
+/// Core is waiting for device proof. No MFA session or first factor has started.
 final class MfaFlowPossessionRequired extends MfaFlowStartOutcome {
   final PossessionChallenge challenge;
 

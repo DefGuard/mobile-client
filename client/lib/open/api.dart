@@ -31,6 +31,8 @@ bool _isMfaEndpoint(Uri uri) =>
     uri.pathSegments.contains(mfaPathSegments.last) ||
     uri.pathSegments.contains(mfaFlowPathSegments.last);
 
+// Exclude both directions from debug logs. These endpoints exchange
+// tokens, challenges, proofs and session keys.
 bool _isSensitiveEndpoint(Uri uri) =>
     _isMfaEndpoint(uri) ||
     uri.pathSegments.contains('attestation') ||
@@ -416,12 +418,16 @@ class ProxyApi {
     }
   }
 
+  /// Returns the session PSK or an empty string when Core authorizes access
+  /// without a session key.
   Future<String> authorizePostureConnection(
     Uri url,
     PostureConnectRequest request, {
     PossessionSigner? signPossession,
   }) async {
     final response = await requestWithPossessionProof(
+      // A fresh posture measurement could invalidate the challenge. Reuse
+      // the original request fields and add only the proof.
       send: (proof) => postureConnect(
         url,
         proof == null

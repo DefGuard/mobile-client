@@ -31,6 +31,8 @@ class AndroidEnrollmentAttestation {
         return;
       }
 
+      // Android embeds the challenge in the certificate at key generation.
+      // A key created before Start could not answer this challenge.
       stage = 'start';
       final challenge = await api.startAndroidAttestation(
         url,
@@ -46,10 +48,13 @@ class AndroidEnrollmentAttestation {
         // Save before Finish so an ambiguous response cannot orphan a registered key.
         await identities.save(instance, alias);
       } catch (_) {
+        // Finish has not been sent yet, so Core cannot have registered this key.
         await keystore.deleteIdentity(alias);
         rethrow;
       }
 
+      // From here on, a timeout can mean Core already committed. Keep the
+      // key even if the response or the local confirmation write fails.
       stage = 'finish';
       final identityId = await api.finishAndroidAttestation(
         url,

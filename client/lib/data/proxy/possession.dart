@@ -6,11 +6,16 @@ part 'possession.g.dart';
 
 class PossessionChallenge {
   final String id;
+
+  /// Sign these bytes unchanged. Core binds them to the device, location,
+  /// posture snapshot and, for MFA, the ordered methods.
   final Uint8List data;
 
   const PossessionChallenge._(this.id, this.data);
 
   factory PossessionChallenge.fromJson(Object? json) {
+    // Core enforces expiry and single use against the stored challenge.
+    // A positive timestamp here only checks the response format.
     if (json
         case {
           'challenge_id': final String id,
@@ -47,6 +52,7 @@ class PossessionProof {
     identityId: identityId,
     challengeId: challengeId,
     result: {
+      // Algorithm 2 is SIGNATURE_ALGORITHM_ECDSA_SHA256 in device_identity.proto.
       'Signature': {'algorithm': 2, 'signature': signature},
     },
   );
@@ -75,6 +81,8 @@ Future<T> requestWithPossessionProof<T>({
   required PossessionChallenge? Function(T) readChallenge,
   required PossessionSigner? sign,
 }) async {
+  // Only Core knows whether this attempt needs proof. Without a challenge,
+  // the caller still has to interpret the response as approval or denial.
   final first = await send(null);
   final challenge = readChallenge(first);
   if (challenge == null) return first;
@@ -85,6 +93,8 @@ Future<T> requestWithPossessionProof<T>({
   }
   final proof = await sign(challenge);
   final response = await send(proof);
+  // Each attempt allows one proof. A second challenge cannot authorize
+  // the tunnel or open the first MFA step.
   if (readChallenge(response) != null) {
     throw const PossessionProofException(
       'The server requested a second device identity proof. Please try again.',
