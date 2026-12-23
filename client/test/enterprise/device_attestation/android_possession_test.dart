@@ -247,19 +247,24 @@ void main() {
     },
   );
 
-  test('posture approval without a challenge does not call Keystore', () async {
-    final edge = _Edge([
-      {'preshared_key': 'authorized-key'},
-    ]);
-    expect(
-      await edge.api().authorizePostureConnection(
-        uri,
-        request,
-        signPossession: signer,
-      ),
-      'authorized-key',
+  for (final psk in ['authorized-key', '']) {
+    test(
+      'posture approval ${psk.isEmpty ? 'without' : 'with'} a PSK skips Keystore',
+      () async {
+        final edge = _Edge([
+          {'preshared_key': psk},
+        ]);
+        expect(
+          await edge.api().authorizePostureConnection(
+            uri,
+            request,
+            signPossession: signer,
+          ),
+          psk,
+        );
+        expect(edge.bodies, hasLength(1));
+        expect(keystore.calls, 0);
+      },
     );
-    expect(edge.bodies, hasLength(1));
-    expect(keystore.calls, 0);
-  });
+  }
 }

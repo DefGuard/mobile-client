@@ -138,7 +138,8 @@ class PostureConnectResponse {
         challenge: PossessionChallenge.fromJson(challenge),
       );
     }
-    if (challenge == null && key is String && key.isNotEmpty) {
+    // Core can approve without a PSK if the policy was removed since the last sync.
+    if (challenge == null && key is String) {
       return PostureConnectResponse._(presharedKey: key);
     }
     throw const FormatException('Invalid posture connection response');
