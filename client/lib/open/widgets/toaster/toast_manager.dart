@@ -46,7 +46,7 @@ class ToastManager extends _$ToastManager {
     _show(message: message, variant: ToastVariant.primary, id: id);
   }
 
-  /// Reserved for an instance being added successfully.
+  /// Reserved for an instance being added or verified successfully.
   void showSuccess({required String message, String? id}) {
     _show(message: message, variant: ToastVariant.success, id: id);
   }

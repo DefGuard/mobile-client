@@ -605,7 +605,7 @@ class Locations extends Table with TableInfo<Locations, LocationsData> {
     type: DriftSqlType.int,
     requiredDuringInsert: true,
     $customConstraints:
-        'NOT NULL REFERENCES defguard_instances(id)ON DELETE CASCADE',
+        'NOT NULL REFERENCES defguard_instances(id) ON DELETE CASCADE',
   );
   late final GeneratedColumn<int> networkId = GeneratedColumn<int>(
     'network_id',

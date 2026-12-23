@@ -14,6 +14,7 @@ List<RouteBase> get $appRoutes => [
   $remoteMfaQrScreenRoute,
   $instanceScreenRoute,
   $refreshInstanceScreenRoute,
+  $deviceVerificationScreenRoute,
   $nameDeviceScreenRoute,
   $addInstanceFormScreenRoute,
   $addInstanceScreenRoute,
@@ -296,6 +297,40 @@ mixin $RefreshInstanceScreenRoute on GoRouteData {
 
   @override
   String get location => GoRouteData.$location('/refresh_instance');
+
+  @override
+  void go(BuildContext context) => context.go(location, extra: _self.$extra);
+
+  @override
+  Future<T?> push<T>(BuildContext context) =>
+      context.push<T>(location, extra: _self.$extra);
+
+  @override
+  void pushReplacement(BuildContext context) =>
+      context.pushReplacement(location, extra: _self.$extra);
+
+  @override
+  void replace(BuildContext context) =>
+      context.replace(location, extra: _self.$extra);
+}
+
+RouteBase get $deviceVerificationScreenRoute => GoRouteData.$route(
+  path: '/device_verification',
+  hasOverriddenOnExit: false,
+  factory: $DeviceVerificationScreenRoute._fromState,
+);
+
+mixin $DeviceVerificationScreenRoute on GoRouteData {
+  static DeviceVerificationScreenRoute _fromState(GoRouterState state) =>
+      DeviceVerificationScreenRoute(
+        state.extra as DeviceVerificationScreenData,
+      );
+
+  DeviceVerificationScreenRoute get _self =>
+      this as DeviceVerificationScreenRoute;
+
+  @override
+  String get location => GoRouteData.$location('/device_verification');
 
   @override
   void go(BuildContext context) => context.go(location, extra: _self.$extra);

@@ -1,6 +1,7 @@
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile/data/core_versions.dart';
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/enterprise/refresh_instance.dart';
 import 'package:mobile/open/api.dart';
@@ -59,7 +60,7 @@ class ConfigurationUpdater extends HookConsumerWidget {
               talker.error("Headers are null for ${instance.logName}");
               continue;
             }
-            final coreVersionStr = headers['defguard-core-version']?.first;
+            final coreVersionStr = headers[coreVersionHeader]?.first;
             final proxyVersionStr =
                 headers['defguard-component-version']?.first;
             if (coreVersionStr == null || proxyVersionStr == null) {

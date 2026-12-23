@@ -98,7 +98,7 @@ class DgButton extends StatelessWidget {
         textStyleInner = textStyleInner.copyWith(color: DgColor.fgAction);
         break;
       case DgButtonStyle.secondary:
-        backgroundColorInner = DgColor.bgWhite10;
+        backgroundColorInner = DgColor.bgWhite20;
         break;
       case DgButtonStyle.critical:
         backgroundColorInner = DgColor.bgCritical;

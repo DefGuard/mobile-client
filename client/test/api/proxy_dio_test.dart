@@ -47,7 +47,7 @@ void main() {
     );
   });
 
-  test('MFA requests, responses, and errors are excluded from Dio logs', () {
+  test('MFA and device verification are excluded from Dio logs', () {
     final logger = dio.interceptors.whereType<TalkerDioLogger>().single;
     final settings = logger.settings;
 
@@ -59,6 +59,8 @@ void main() {
       'https://proxy.example/api/v1/mfa-flow/step-start',
       'https://proxy.example/api/v1/mfa-flow/step-finish',
       'https://proxy.example/api/v1/mfa-flow/approve',
+      'https://proxy.example/api/v1/client/verification/start',
+      'https://proxy.example/api/v1/client/verification/status',
     ]) {
       final request = RequestOptions(path: path);
       expect(settings.requestFilter!(request), isFalse);

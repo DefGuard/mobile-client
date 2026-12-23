@@ -6,7 +6,9 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:mobile/data/core_versions.dart';
 import 'package:mobile/data/db/database.dart';
+import 'package:mobile/data/db/enums.dart';
 import 'package:mobile/data/mfa/mfa_plan.dart';
 import 'package:mobile/data/plugin/plugin.dart';
 import 'package:mobile/enterprise/refresh_instance.dart';
@@ -14,6 +16,7 @@ import 'package:mobile/logging.dart';
 import 'package:mobile/open/riverpod/biometrics_state.dart';
 import 'package:mobile/open/riverpod/plugin/plugin.dart';
 import 'package:mobile/open/screens/add_instance/data_gathering_dialog.dart';
+import 'package:mobile/open/screens/instance/device_verification_screen.dart';
 import 'package:mobile/open/screens/instance/refresh_instance_screen.dart';
 import 'package:mobile/open/screens/instance/services/tunnel_service.dart';
 import 'package:mobile/open/screens/instance/widgets/connect_dialog.dart';
@@ -21,6 +24,7 @@ import 'package:mobile/open/screens/instance/widgets/connection_conflict_dialog.
 import 'package:mobile/open/screens/instance/widgets/delete_instance_dialog.dart';
 import 'package:mobile/open/screens/mfa/remote_mfa_qr_screen.dart';
 import 'package:mobile/open/widgets/dg_app_bar.dart';
+import 'package:mobile/open/widgets/dg_badge.dart';
 import 'package:mobile/open/widgets/dg_bottom_sheet.dart';
 import 'package:mobile/open/widgets/dg_drawer.dart';
 import 'package:mobile/open/widgets/dg_icon_button.dart';
@@ -96,6 +100,7 @@ class InstanceScreen extends HookConsumerWidget {
     final isSingleAsync = ref.watch(isSingleInstanceProvider);
     final isDeleting = useState(false);
     final toaster = ref.read(toastManagerProvider.notifier);
+    useListenable(coreVersions);
 
     final onRefresh = useCallback(() async {
       final instance = screenDataAsync.value?.instance;
@@ -193,6 +198,12 @@ class InstanceScreen extends HookConsumerWidget {
     }, [screenDataAsync.value, screenDataAsync.isLoading, isDeleting.value]);
 
     final instance = screenDataAsync.value?.instance;
+    final canVerifyDevice =
+        instance != null &&
+        instance.enterpriseEnabled &&
+        instance.deviceStatus != DeviceStatus.verified &&
+        instance.deviceStatus != DeviceStatus.blocked &&
+        supportsDeviceVerification(coreVersions.forProxy(instance.proxyUrl));
 
     return Scaffold(
       drawer: const DgDrawer(),
@@ -205,6 +216,7 @@ class InstanceScreen extends HookConsumerWidget {
         isSingleAsync: isSingleAsync,
         actionsController: actionsController,
         actionsLayerLink: actionsLayerLink,
+        canVerifyDevice: canVerifyDevice,
         onDeleteInstance: onDeleteInstance,
         topPadding: MediaQuery.paddingOf(context).top,
       ),
@@ -280,6 +292,7 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
   final AsyncValue<bool> isSingleAsync;
   final OverlayPortalController actionsController;
   final LayerLink actionsLayerLink;
+  final bool canVerifyDevice;
   final VoidCallback onDeleteInstance;
   final double topPadding;
 
@@ -291,6 +304,7 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
     required this.isSingleAsync,
     required this.actionsController,
     required this.actionsLayerLink,
+    required this.canVerifyDevice,
     required this.onDeleteInstance,
     required this.topPadding,
   });
@@ -298,6 +312,7 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final toaster = ref.read(toastManagerProvider.notifier);
+    final deviceStatus = screenDataAsync.value?.instance.deviceStatus;
     return DgAppBar(
       context: context,
       showLogo: isSingleAsync.value == true,
@@ -307,7 +322,13 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
               orElse: () => "...",
             )
           : null,
-      subtitle: isSingleAsync.value == false ? "Instance" : null,
+      subtitle: switch ((isSingleAsync.value, deviceStatus)) {
+        (null, _) => null,
+        (_, .verified) => "Instance / Verified",
+        (false, _) => "Instance",
+        (true, _) => null,
+      },
+      badge: deviceStatus == .blocked ? const DgBadge("Device blocked") : null,
       actionLeft: isSingleAsync.value == false
           ? DgIconButton(
               icon: "arrow_big",
@@ -348,6 +369,19 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
                           error: e,
                         );
                       }
+                    },
+                  ),
+                if (canVerifyDevice)
+                  DgMenuItem(
+                    identifier: "instance_actions_verify",
+                    text: "Verify",
+                    icon: "check",
+                    onTap: () {
+                      final instance = screenDataAsync.value?.instance;
+                      if (instance == null) return;
+                      DeviceVerificationScreenRoute(
+                        DeviceVerificationScreenData(instance: instance),
+                      ).push(context);
                     },
                   ),
                 DgMenuItem(
@@ -603,6 +637,7 @@ class _LocationList extends HookConsumerWidget {
                 location: location,
                 isConnected: false,
                 loading: loadingLocationId.value == location.id,
+                blocked: data.instance.deviceStatus == .blocked,
                 mfaMethod: TunnelService.checkMfaEnabled(location)
                     ? location.mfaMethod
                     : null,

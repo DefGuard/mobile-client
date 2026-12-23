@@ -86,6 +86,7 @@ class NameDeviceScreen extends HookConsumerWidget {
             createResponse.instance.openidProviderKind,
           ),
           mfaContract: drift.Value(createResponse.instance.mfaContract),
+          deviceStatus: drift.Value(createResponse.instance.deviceStatus),
         ),
         mode: drift.InsertMode.insertOrFail,
       );

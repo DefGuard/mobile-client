@@ -7,6 +7,7 @@ import 'package:mobile/theme/text.dart';
 
 class DgAppBar extends StatelessWidget implements PreferredSizeWidget {
   static const double baseHeight = 75;
+  static const double _badgeGap = 2;
 
   final double height;
   final Widget? actionLeft;
@@ -14,6 +15,7 @@ class DgAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? title;
   final String? subtitle;
   final bool? showLogo;
+  final Widget? badge;
 
   DgAppBar({
     super.key,
@@ -24,12 +26,27 @@ class DgAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.title,
     this.subtitle,
     this.showLogo,
+    this.badge,
   }) : height =
            (height ?? baseHeight) +
            (context != null ? MediaQuery.paddingOf(context).top : 0);
 
   @override
   Widget build(BuildContext context) {
+    final isLogoCentered = (actionRight?.length ?? 0) <= 1;
+    // the bar has a fixed height that scaled text would overflow
+    final badge = this.badge == null
+        ? null
+        : MediaQuery.withNoTextScaling(child: this.badge!);
+    final subtitleText = subtitle == null
+        ? null
+        : Text(
+            subtitle!,
+            style: DgText.bodyXs400.copyWith(color: DgColor.fgWhite60),
+            textAlign: .center,
+            maxLines: 1,
+            overflow: .ellipsis,
+          );
     return Container(
       height: height,
       color: Colors.transparent,
@@ -52,10 +69,19 @@ class DgAppBar extends StatelessWidget implements PreferredSizeWidget {
                 if (showLogo == true)
                   Expanded(
                     child: Align(
-                      alignment: (actionRight?.length ?? 0) > 1
-                          ? Alignment.centerLeft
-                          : Alignment.center,
-                      child: DgLogo(),
+                      alignment: isLogoCentered ? .center : .centerLeft,
+                      child: Column(
+                        mainAxisSize: .min,
+                        crossAxisAlignment: isLogoCentered ? .center : .start,
+                        spacing: _badgeGap,
+                        children: [
+                          const DgLogo(),
+                          if (badge != null)
+                            badge
+                          else if (subtitleText != null)
+                            MediaQuery.withNoTextScaling(child: subtitleText),
+                        ],
+                      ),
                     ),
                   )
                 else if (title != null || subtitle != null)
@@ -74,16 +100,11 @@ class DgAppBar extends StatelessWidget implements PreferredSizeWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
-                        if (subtitle != null)
-                          Text(
-                            subtitle!,
-                            style: DgText.bodyXs400.copyWith(
-                              color: DgColor.fgWhite60,
-                            ),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                        if (badge != null) ...[
+                          const SizedBox(height: _badgeGap),
+                          badge,
+                        ] else
+                          ?subtitleText,
                       ],
                     ),
                   )

@@ -15,6 +15,7 @@ class DgLocationCard extends StatelessWidget {
   final Location location;
   final bool isConnected;
   final bool loading;
+  final bool blocked;
   final MfaMethod? mfaMethod;
 
   /// Replaces the method name, for a flow no single method describes.
@@ -29,6 +30,7 @@ class DgLocationCard extends StatelessWidget {
     required this.location,
     this.isConnected = false,
     this.loading = false,
+    this.blocked = false,
     this.mfaMethod,
     this.mfaLabel,
     this.openidDisplayName,
@@ -199,9 +201,10 @@ class DgLocationCard extends StatelessWidget {
           Semantics(
             identifier: "location_connect_button_${location.name}",
             child: DgButton(
-              text: "Connect",
+              text: blocked ? "Blocked" : "Connect",
               onTap: onConnectTap,
               loading: loading,
+              disabled: blocked,
               size: DgButtonSize.big,
               style: DgButtonStyle.secondary,
               height: 36,
@@ -283,6 +286,13 @@ Widget previewLoading() {
       loading: true,
       location: _mockLocation(),
     ),
+  );
+}
+
+@Preview(name: 'Blocked', group: 'DgLocationCard')
+Widget previewBlocked() {
+  return DgPreviewWrapper(
+    child: DgLocationCard(blocked: true, location: _mockLocation()),
   );
 }
 
