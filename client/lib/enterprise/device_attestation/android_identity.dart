@@ -12,10 +12,23 @@ class AndroidIdentityStore {
   String aliasFor(DefguardInstance instance) =>
       'defguard-attestation-${instance.uuid}-${instance.deviceId}';
 
-  Future<DefguardInstance> load(DefguardInstance instance) =>
-      (db.select(db.defguardInstances)
-            ..where((row) => row.id.equals(instance.id)))
-          .getSingle();
+  Future<DefguardInstance> load(DefguardInstance instance) => (db.select(
+    db.defguardInstances,
+  )..where((row) => row.id.equals(instance.id))).getSingle();
+
+  Future<void> deleteKeyForInstance(
+    DefguardInstance instance, {
+    DeviceIdentityPlugin keystore = const DeviceIdentityPlugin(),
+  }) async {
+    // A pending key belongs to the instance even without a confirmed identity ID.
+    final current = await load(instance);
+    final alias = current.androidIdentityAlias;
+    if (alias == null) return;
+    if (alias != aliasFor(current)) {
+      throw StateError('Android identity alias does not match the instance');
+    }
+    await keystore.deleteIdentity(alias);
+  }
 
   Future<void> save(
     DefguardInstance instance,

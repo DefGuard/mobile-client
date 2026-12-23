@@ -1,6 +1,9 @@
+import 'dart:io';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:mobile/data/db/database.dart';
+import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/open/widgets/toaster/toast_manager.dart';
 import 'package:mobile/open/widgets/icons/dg_icon.dart';
 import 'package:mobile/open/widgets/dg_button.dart';
@@ -23,6 +26,10 @@ class DeleteInstanceDialog extends HookConsumerWidget {
 
     Future<void> deleteInstance(BuildContext context) async {
       try {
+        // Keep the alias and credentials available for retry if Keystore fails.
+        if (Platform.isAndroid) {
+          await AndroidIdentityStore(db).deleteKeyForInstance(instance);
+        }
         await instance.removeSecrets();
         await db.managers.defguardInstances
             .filter((row) => row.id.equals(instance.id))

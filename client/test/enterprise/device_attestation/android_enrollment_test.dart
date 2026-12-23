@@ -236,4 +236,30 @@ void main() {
       expect(edge.paths, [_start, _finish]);
     },
   );
+
+  for (final timeout in [false, true]) {
+    test(
+      'explicit removal deletes the enrolled key (timeout: $timeout)',
+      () async {
+        final keystore = _Keystore();
+        await enroll(_Edge(timeout: timeout), keystore);
+        expect(keystore.keys, {_alias});
+
+        // The screen can still hold the instance from before enrollment.
+        await identities.deleteKeyForInstance(instance, keystore: keystore);
+        expect(keystore.keys, isEmpty);
+      },
+    );
+  }
+
+  test('removal never deletes a different instance key', () async {
+    const other = 'defguard-attestation-other-42';
+    final keystore = _Keystore()..keys.add(other);
+    await identities.save(instance, other);
+    await expectLater(
+      identities.deleteKeyForInstance(instance, keystore: keystore),
+      throwsStateError,
+    );
+    expect(keystore.keys, {other});
+  });
 }
