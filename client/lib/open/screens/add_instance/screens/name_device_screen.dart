@@ -8,6 +8,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/data/proxy/enrollment.dart';
+import 'package:mobile/enterprise/device_attestation/android_enrollment.dart';
+import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/logging.dart';
 import 'package:mobile/open/screens/add_instance/cancel_enrollment_dialog.dart';
 import 'package:mobile/open/screens/add_instance/generate_wireguard.dart';
@@ -65,8 +67,9 @@ class NameDeviceScreen extends HookConsumerWidget {
       privateKey: keyPair.privKey,
       pollingToken: createResponse.token,
     );
+    final DefguardInstance instance;
     try {
-      final instance = await db.managers.defguardInstances.createReturning(
+      instance = await db.managers.defguardInstances.createReturning(
         (o) => o(
           id: drift.Value.absent(),
           pubKey: keyPair.pubKey,
@@ -94,12 +97,21 @@ class NameDeviceScreen extends HookConsumerWidget {
           (config) => config.toCompanion(instanceId: instance.id),
         ),
       );
-      return instance;
     } catch (e) {
       // do not leave secrets of an instance that was never stored
       await removeInstanceSecrets(uuid: uuid, deviceId: deviceId);
       rethrow;
     }
+
+    if (Platform.isAndroid) {
+      // Use the active enrollment session after saving the configuration so
+      // an attestation failure cannot undo device registration.
+      await AndroidEnrollmentAttestation(
+        api: proxyApi,
+        identities: AndroidIdentityStore(db),
+      ).run(screenData.proxyUrl, instance: instance);
+    }
+    return instance;
   }
 
   @override
