@@ -10,6 +10,7 @@ import 'package:mobile/data/mfa/mfa_flow.dart';
 import 'package:mobile/data/mfa/mfa_transport.dart';
 import 'package:mobile/data/mfa/mfa_plan.dart';
 import 'package:mobile/data/plugin/plugin.dart';
+import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/enterprise/postures.dart';
 import 'package:mobile/logging.dart';
 import 'package:mobile/open/api.dart';
@@ -119,6 +120,11 @@ class TunnelService {
     );
     MfaMethod? authorizedWith;
 
+    // Defer the Keystore lookup so a missing key only blocks connections
+    // that require proof.
+    final signPossession = Platform.isAndroid
+        ? AndroidPossessionSigner(AndroidIdentityStore(db), instance).sign
+        : null;
     if (shouldStartMfa(location)) {
       final capabilities = MfaCapabilities(
         biometricAvailable:
@@ -149,6 +155,7 @@ class TunnelService {
           transport: mfaTransportForContract(
             instance.mfaContract,
             Uri.parse(instance.proxyUrl),
+            signPossession: signPossession,
           ),
           plan: plan,
           devicePubkey: payload.devicePublicKey,

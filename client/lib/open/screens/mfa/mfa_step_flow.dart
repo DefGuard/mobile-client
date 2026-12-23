@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mobile/data/db/enums.dart';
 import 'package:mobile/data/mfa/mfa_flow.dart';
 import 'package:mobile/data/mfa/mfa_transport.dart';
+import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/enterprise/screens/mfa/mfa_fido2_screen.dart';
 import 'package:mobile/enterprise/screens/mfa/openid_mfa_screen.dart';
 import 'package:mobile/open/api.dart';
@@ -78,6 +79,14 @@ class MfaStepFlow implements MfaStepHost {
   Future<void> _openStep() async {
     try {
       await controller.startStep();
+    } on PossessionProofException catch (e) {
+      _finish(
+        MfaFlowFailed(
+          message: e.message,
+          logMessage: 'Could not prove Android device identity at MFA start',
+        ),
+      );
+      return;
     } on MfaStartRejectedException catch (e) {
       _finish(
         MfaFlowFailed(
