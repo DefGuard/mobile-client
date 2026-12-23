@@ -6,6 +6,7 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobile/data/client_identity.dart';
 import 'package:mobile/data/db/enums.dart';
+import 'package:mobile/data/proxy/android_attestation.dart';
 import 'package:mobile/data/proxy/config.dart';
 import 'package:mobile/data/proxy/enrollment.dart';
 import 'package:mobile/data/proxy/mfa.dart';
@@ -28,6 +29,13 @@ const _iosConnectionLostCode = '-1005';
 bool _isMfaEndpoint(Uri uri) =>
     uri.pathSegments.contains(mfaPathSegments.last) ||
     uri.pathSegments.contains(mfaFlowPathSegments.last);
+
+// Exclude both directions from debug logs. These endpoints exchange
+// tokens, challenges, proofs and session keys.
+bool _isSensitiveEndpoint(Uri uri) =>
+    _isMfaEndpoint(uri) ||
+    uri.pathSegments.contains('attestation') ||
+    uri.pathSegments.contains(posturePathSegments.last);
 
 class PostureCheckException implements Exception {
   final String message;
@@ -206,10 +214,10 @@ Dio buildProxyDio({
         printRequestHeaders: !kReleaseMode,
         printResponseData: !kReleaseMode,
         printErrorData: !kReleaseMode,
-        requestFilter: (request) => !_isMfaEndpoint(request.uri),
+        requestFilter: (request) => !_isSensitiveEndpoint(request.uri),
         responseFilter: (response) =>
-            !_isMfaEndpoint(response.requestOptions.uri),
-        errorFilter: (error) => !_isMfaEndpoint(error.requestOptions.uri),
+            !_isSensitiveEndpoint(response.requestOptions.uri),
+        errorFilter: (error) => !_isSensitiveEndpoint(error.requestOptions.uri),
       ),
     ),
   ]);
@@ -322,6 +330,41 @@ class ProxyApi {
       );
     }
   }
+
+  Future<AndroidAttestationChallenge> startAndroidAttestation(
+    Uri url,
+    int deviceId,
+  ) async {
+    final response = await _dio.postUri(
+      _attestationEndpoint(url, 'start'),
+      data: androidAttestationStartBody(deviceId),
+      options: Options(receiveTimeout: const Duration(seconds: 15)),
+    );
+    return AndroidAttestationChallenge.fromResponse(response.data);
+  }
+
+  Future<String?> finishAndroidAttestation(
+    Uri url,
+    int deviceId,
+    AndroidAttestationChallenge challenge,
+    List<Uint8List> chain,
+  ) async {
+    final response = await _dio.postUri(
+      _attestationEndpoint(url, 'finish'),
+      data: challenge.finishBody(deviceId, chain),
+      options: Options(receiveTimeout: const Duration(seconds: 15)),
+    );
+    return verifiedAndroidIdentityId(response.data);
+  }
+
+  Uri _attestationEndpoint(Uri url, String step) => url.replace(
+    pathSegments: [
+      ...url.pathSegments,
+      ...enrollmentPathSegments,
+      'attestation',
+      step,
+    ],
+  );
 
   Future<StartMfaResponse> startMfa(Uri url, StartMfaRequest data) async {
     final endpoint = url.replace(
