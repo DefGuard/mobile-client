@@ -41,7 +41,7 @@ final class EnterpriseRefreshProvider
   }
 }
 
-String _$enterpriseRefreshHash() => r'7969a84c1a8a45a2eb3e7ca85007353d5d53b2c0';
+String _$enterpriseRefreshHash() => r'232809547cb6d5db7d98471195c8e04d1f18379d';
 
 abstract class _$EnterpriseRefresh extends $Notifier<bool> {
   bool build();

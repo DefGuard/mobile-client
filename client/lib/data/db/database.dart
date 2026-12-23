@@ -51,6 +51,13 @@ class DefguardInstances extends Table with AutoIncrementingPrimaryKey {
 
   TextColumn get mfaContract =>
       textEnum<MfaContract>().withDefault(const Constant('legacy'))();
+
+  // The alias identifies the private key in Keystore. An alias alone means the
+  // client has no confirmation that Core registered the key.
+  TextColumn get androidIdentityAlias => text().nullable()();
+
+  // Core returns this ID on successful attestation. VPN proofs require it.
+  TextColumn get androidIdentityId => text().nullable()();
 }
 
 @DataClassName('Location')
@@ -135,7 +142,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -222,6 +229,16 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(
             schema.defguardInstances,
             schema.defguardInstances.mfaContract,
+          );
+        },
+        from8To9: (m, schema) async {
+          await m.addColumn(
+            schema.defguardInstances,
+            schema.defguardInstances.androidIdentityAlias,
+          );
+          await m.addColumn(
+            schema.defguardInstances,
+            schema.defguardInstances.androidIdentityId,
           );
         },
       ),

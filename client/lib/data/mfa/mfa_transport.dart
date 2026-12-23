@@ -1,6 +1,7 @@
 import 'package:mobile/data/db/enums.dart';
 import 'package:mobile/data/proxy/mfa.dart';
 import 'package:mobile/data/proxy/mfa_flow.dart' as wire;
+import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/enterprise/postures.dart';
 import 'package:mobile/open/api.dart';
 
@@ -194,9 +195,13 @@ class LegacyMfaTransport implements MfaTransport {
 class MfaFlowProxyTransport implements MfaTransport {
   final Uri proxyUrl;
   final ProxyApi _api;
+  final PossessionSigner? signPossession;
 
-  MfaFlowProxyTransport(this.proxyUrl, {ProxyApi? api})
-    : _api = api ?? proxyApi;
+  MfaFlowProxyTransport(
+    this.proxyUrl, {
+    ProxyApi? api,
+    this.signPossession,
+  }) : _api = api ?? proxyApi;
 
   @override
   Future<MfaSessionStart> start({
@@ -205,14 +210,25 @@ class MfaFlowProxyTransport implements MfaTransport {
     required List<MfaMethod> plan,
     DevicePostureData? postureData,
   }) async {
-    final response = await _api.startMfaFlow(
-      proxyUrl,
-      wire.MfaFlowStartRequest(
-        locationId: networkId,
-        pubkey: devicePubkey,
-        postureData: postureData,
-        selectedMethods: plan,
+    // Core binds the challenge to the method order. Keep the same plan
+    // across both Start requests even if the caller changes its list.
+    final selectedMethods = List<MfaMethod>.unmodifiable(plan);
+    final response = await requestWithPossessionProof(
+      send: (proof) => _api.startMfaFlow(
+        proxyUrl,
+        wire.MfaFlowStartRequest(
+          locationId: networkId,
+          pubkey: devicePubkey,
+          postureData: postureData,
+          selectedMethods: selectedMethods,
+          possessionChallengeSolution: proof,
+        ),
       ),
+      readChallenge: (response) => switch (response.outcome) {
+        wire.MfaFlowPossessionRequired(:final challenge) => challenge,
+        _ => null,
+      },
+      sign: signPossession,
     );
     switch (response.outcome) {
       case wire.MfaFlowAccepted(:final token, :final firstStep):
@@ -227,6 +243,7 @@ class MfaFlowProxyTransport implements MfaTransport {
         throw MfaStartRejectedException(
           message.isEmpty ? 'The server rejected the MFA plan.' : message,
         );
+      case wire.MfaFlowPossessionRequired():
       case wire.MfaFlowStartUnknown():
         throw const FormatException('Unrecognized MFA flow start response');
     }
@@ -311,8 +328,14 @@ MfaStepChallenge _stepChallenge(wire.MfaFlowStepStarted step) =>
       ),
     };
 
-MfaTransport mfaTransportForContract(MfaContract contract, Uri proxyUrl) =>
-    switch (contract) {
-      MfaContract.legacy => LegacyMfaTransport(proxyUrl),
-      MfaContract.multiStep => MfaFlowProxyTransport(proxyUrl),
-    };
+MfaTransport mfaTransportForContract(
+  MfaContract contract,
+  Uri proxyUrl, {
+  PossessionSigner? signPossession,
+}) => switch (contract) {
+  MfaContract.legacy => LegacyMfaTransport(proxyUrl),
+  MfaContract.multiStep => MfaFlowProxyTransport(
+    proxyUrl,
+    signPossession: signPossession,
+  ),
+};

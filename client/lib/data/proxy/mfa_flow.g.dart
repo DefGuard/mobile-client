@@ -11,6 +11,7 @@ const _$MfaFlowStartRequestFieldMap = <String, String>{
   'pubkey': 'pubkey',
   'postureData': 'posture_data',
   'selectedMethods': 'selected_methods',
+  'possessionChallengeSolution': 'possession_challenge_solution',
 };
 
 Map<String, dynamic> _$MfaFlowStartRequestToJson(
@@ -18,10 +19,12 @@ Map<String, dynamic> _$MfaFlowStartRequestToJson(
 ) => <String, dynamic>{
   'location_id': instance.locationId,
   'pubkey': instance.pubkey,
-  'posture_data': instance.postureData,
+  'posture_data': instance.postureData?.toJson(),
   'selected_methods': instance.selectedMethods
       .map((e) => _$MfaMethodEnumMap[e]!)
       .toList(),
+  'possession_challenge_solution': ?instance.possessionChallengeSolution
+      ?.toJson(),
 };
 
 const _$MfaMethodEnumMap = {
