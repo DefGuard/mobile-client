@@ -160,12 +160,19 @@ PostureConnectRequest _$PostureConnectRequestFromJson(
         (v) => DevicePostureData.fromJson(v as Map<String, dynamic>),
       ),
       token: $checkedConvert('token', (v) => v as String),
+      possessionChallengeSolution: $checkedConvert(
+        'possession_challenge_solution',
+        (v) => v == null
+            ? null
+            : PossessionProof.fromJson(v as Map<String, dynamic>),
+      ),
     );
     return val;
   },
   fieldKeyMap: const {
     'locationId': 'location_id',
     'devicePostureData': 'device_posture_data',
+    'possessionChallengeSolution': 'possession_challenge_solution',
   },
 );
 
@@ -174,6 +181,7 @@ const _$PostureConnectRequestFieldMap = <String, String>{
   'pubkey': 'pubkey',
   'devicePostureData': 'device_posture_data',
   'token': 'token',
+  'possessionChallengeSolution': 'possession_challenge_solution',
 };
 
 Map<String, dynamic> _$PostureConnectRequestToJson(
@@ -181,23 +189,8 @@ Map<String, dynamic> _$PostureConnectRequestToJson(
 ) => <String, dynamic>{
   'location_id': instance.locationId,
   'pubkey': instance.pubkey,
-  'device_posture_data': instance.devicePostureData,
+  'device_posture_data': instance.devicePostureData.toJson(),
   'token': instance.token,
+  'possession_challenge_solution': ?instance.possessionChallengeSolution
+      ?.toJson(),
 };
-
-PostureConnectResponse _$PostureConnectResponseFromJson(
-  Map<String, dynamic> json,
-) => $checkedCreate('PostureConnectResponse', json, ($checkedConvert) {
-  final val = PostureConnectResponse(
-    presharedKey: $checkedConvert('preshared_key', (v) => v as String),
-  );
-  return val;
-}, fieldKeyMap: const {'presharedKey': 'preshared_key'});
-
-const _$PostureConnectResponseFieldMap = <String, String>{
-  'presharedKey': 'preshared_key',
-};
-
-Map<String, dynamic> _$PostureConnectResponseToJson(
-  PostureConnectResponse instance,
-) => <String, dynamic>{'preshared_key': instance.presharedKey};

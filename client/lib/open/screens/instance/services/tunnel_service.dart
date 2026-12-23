@@ -10,6 +10,7 @@ import 'package:mobile/data/mfa/mfa_flow.dart';
 import 'package:mobile/data/mfa/mfa_transport.dart';
 import 'package:mobile/data/mfa/mfa_plan.dart';
 import 'package:mobile/data/plugin/plugin.dart';
+import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/enterprise/device_attestation/android_identity.dart';
 import 'package:mobile/enterprise/postures.dart';
 import 'package:mobile/logging.dart';
@@ -223,6 +224,7 @@ class TunnelService {
         proxyUrl: instance.proxyUrl,
         payload: payload,
         pollingToken: pollingToken,
+        signPossession: signPossession,
       );
       if (postureOutcome.failure != null) {
         return postureOutcome.failure!;
@@ -368,6 +370,7 @@ class TunnelService {
     required String proxyUrl,
     required PluginConnectPayload payload,
     required String pollingToken,
+    required PossessionSigner? signPossession,
   }) async {
     try {
       final presharedKey = await _authorizePostureOnly(
@@ -375,8 +378,16 @@ class TunnelService {
         payload.devicePublicKey,
         payload.networkId,
         pollingToken,
+        signPossession,
       );
       return _StepOutcome.success(presharedKey);
+    } on PossessionProofException catch (e) {
+      return _StepOutcome.failed(
+        ConnectResult.failed(
+          message: e.message,
+          logMessage: 'Android device possession proof failed',
+        ),
+      );
     } on PostureCheckException catch (e) {
       return _StepOutcome.failed(
         ConnectResult.failed(
@@ -410,17 +421,19 @@ class TunnelService {
     String pubkey,
     int networkId,
     String pollingToken,
+    PossessionSigner? signPossession,
   ) async {
     talker.debug('Starting posture check for networkId: $networkId');
-    final request = PostureConnectRequest(
-      locationId: networkId,
-      pubkey: pubkey,
-      devicePostureData: await getPosture(),
-      token: pollingToken,
+    return proxyApi.authorizePostureConnection(
+      Uri.parse(url),
+      PostureConnectRequest(
+        locationId: networkId,
+        pubkey: pubkey,
+        devicePostureData: await getPosture(),
+        token: pollingToken,
+      ),
+      signPossession: signPossession,
     );
-
-    final response = await proxyApi.postureConnect(Uri.parse(url), request);
-    return response.presharedKey;
   }
 
   static PluginConnectPayload _makePayload(

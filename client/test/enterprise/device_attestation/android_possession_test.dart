@@ -18,6 +18,10 @@ const _challenge = {
   'data': [0, 255, 128],
   'expires_at': 2000000000,
 };
+const _postureChallenge = {
+  'preshared_key': '',
+  'possession_challenge': _challenge,
+};
 const _mfaChallenge = {
   'outcome': {'PossessionChallenge': _challenge},
 };
@@ -33,6 +37,7 @@ const _proof = {
 };
 
 class _Keystore extends DeviceIdentityPlugin {
+  bool lost = false;
   int calls = 0;
   String? signedWith;
   Uint8List? signedData;
@@ -42,6 +47,9 @@ class _Keystore extends DeviceIdentityPlugin {
     calls++;
     signedWith = alias;
     signedData = Uint8List.fromList(data);
+    if (lost) {
+      throw const DeviceIdentityException(IdentityErrorCode.identityLost);
+    }
     return Uint8List.fromList([48, 255, 0]);
   }
 }
@@ -93,6 +101,12 @@ void main() {
     defguardClientVersion: '1.8.0',
     osType: 'android',
   );
+  const request = PostureConnectRequest(
+    locationId: 7,
+    pubkey: 'wireguard-key',
+    devicePostureData: posture,
+    token: 'polling-token',
+  );
 
   setUp(() async {
     final db = AppDatabase(NativeDatabase.memory());
@@ -140,6 +154,25 @@ void main() {
   }
 
   test(
+    'test_posture_returns_the_psk_after_proof',
+    () async {
+      final edge = _Edge([
+        _postureChallenge,
+        {'preshared_key': 'authorized-key'},
+      ]);
+      final psk = await edge.api().authorizePostureConnection(
+        uri,
+        request,
+        signPossession: signer,
+      );
+      expect(psk, 'authorized-key');
+      expect(edge.bodies.first['token'], request.token);
+      expect(edge.bodies.first['device_posture_data'], posture.toJson());
+      expectProofOnlyRetry(edge, '/api/v1/posture/connect');
+    },
+  );
+
+  test(
     'test_mfa_start_preserves_method_order_across_the_proof_exchange',
     () async {
       final edge = _Edge([
@@ -179,6 +212,22 @@ void main() {
     },
   );
 
+  test('test_posture_rejects_a_psk_with_a_challenge_before_signing', () async {
+    final edge = _Edge([
+      {..._postureChallenge, 'preshared_key': 'unexpected-key'},
+    ]);
+    await expectLater(
+      edge.api().authorizePostureConnection(
+        uri,
+        request,
+        signPossession: signer,
+      ),
+      throwsFormatException,
+    );
+    expect(keystore.calls, 0);
+    expect(edge.bodies, hasLength(1));
+  });
+
   test('test_mfa_rejects_out_of_range_bytes_before_signing', () async {
     final edge = _Edge([
       {
@@ -203,6 +252,21 @@ void main() {
     expect(edge.bodies, hasLength(1));
   });
 
+  test('test_lost_key_prevents_posture_retry', () async {
+    keystore.lost = true;
+    final edge = _Edge([_postureChallenge]);
+    await expectLater(
+      edge.api().authorizePostureConnection(
+        uri,
+        request,
+        signPossession: signer,
+      ),
+      throwsA(isA<PossessionProofException>()),
+    );
+    expect(keystore.calls, 1);
+    expect(edge.bodies, hasLength(1));
+  });
+
   test('test_pending_enrollment_cannot_sign_an_mfa_challenge', () async {
     await identities.save(instance, identities.aliasFor(instance));
     final edge = _Edge([_mfaChallenge]);
@@ -218,4 +282,41 @@ void main() {
     expect(edge.bodies, hasLength(1));
     expect(keystore.calls, 0);
   });
+
+  test(
+    'test_second_challenge_stops_the_exchange',
+    () async {
+      final edge = _Edge([_postureChallenge, _postureChallenge]);
+      await expectLater(
+        edge.api().authorizePostureConnection(
+          uri,
+          request,
+          signPossession: signer,
+        ),
+        throwsA(isA<PossessionProofException>()),
+      );
+      expectProofOnlyRetry(edge, '/api/v1/posture/connect');
+    },
+  );
+
+  for (final psk in ['authorized-key', '']) {
+    test(
+      'test_posture_approval_${psk.isEmpty ? 'without' : 'with'}_a_psk_skips_keystore',
+      () async {
+        final edge = _Edge([
+          {'preshared_key': psk},
+        ]);
+        expect(
+          await edge.api().authorizePostureConnection(
+            uri,
+            request,
+            signPossession: signer,
+          ),
+          psk,
+        );
+        expect(edge.bodies, hasLength(1));
+        expect(keystore.calls, 0);
+      },
+    );
+  }
 }
