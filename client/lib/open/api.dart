@@ -6,6 +6,7 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobile/data/client_identity.dart';
 import 'package:mobile/data/db/enums.dart';
+import 'package:mobile/data/proxy/possession.dart';
 import 'package:mobile/data/proxy/android_attestation.dart';
 import 'package:mobile/data/proxy/config.dart';
 import 'package:mobile/data/proxy/enrollment.dart';
@@ -417,6 +418,34 @@ class ProxyApi {
     }
   }
 
+  /// Returns the session PSK or an empty string when Core authorizes access
+  /// without a session key.
+  Future<String> authorizePostureConnection(
+    Uri url,
+    PostureConnectRequest request, {
+    PossessionSigner? signPossession,
+  }) async {
+    final response = await requestWithPossessionProof(
+      // A fresh posture measurement could invalidate the challenge. Reuse
+      // the original request fields and add only the proof.
+      send: (proof) => postureConnect(
+        url,
+        proof == null
+            ? request
+            : PostureConnectRequest(
+                locationId: request.locationId,
+                pubkey: request.pubkey,
+                devicePostureData: request.devicePostureData,
+                token: request.token,
+                possessionChallengeSolution: proof,
+              ),
+      ),
+      readChallenge: (response) => response.challenge,
+      sign: signPossession,
+    );
+    return response.presharedKey!;
+  }
+
   Future<PostureConnectResponse> postureConnect(
     Uri url,
     PostureConnectRequest data,
@@ -439,14 +468,12 @@ class ProxyApi {
       }
       if (e.response != null) {
         throw HttpException(
-          'Failed to perform posture check. Status: ${e.response?.statusCode} Body: ${e.response?.data}',
+          'Failed to perform posture check. Status: ${e.response?.statusCode}',
         );
       }
-      rethrow;
-    } catch (e) {
-      throw FormatException(
-        'Invalid JSON sent by posture check endpoint! Error: $e',
-      );
+      throw HttpException('Posture check request failed (${e.type.name})');
+    } catch (_) {
+      throw const FormatException('Invalid posture connection response');
     }
   }
 
