@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework"),
-        .package(url: "https://github.com/Yubico/yubikit-swift", from: "1.4.0"),
+        .package(url: "https://github.com/Yubico/yubikit-swift", from: "1.5.0"),
     ],
     targets: [
         .target(
