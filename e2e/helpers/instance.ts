@@ -3,7 +3,7 @@ import type { EnrollmentFixture } from "./coreApi.js";
 import { requireEnv } from "./env.js";
 import { fillField, hideKeyboard } from "./input.js";
 import { submitBiometricProof, submitTotpCode } from "./mfa.js";
-import { byId, containsLabel } from "./selectors.js";
+import { byId, containsLabel, labelOf } from "./selectors.js";
 
 const MENU_ATTEMPTS = 3;
 const MENU_TIMEOUT_MS = 5_000;
@@ -28,7 +28,7 @@ const boundsOf = async (selector: string) => {
 	return { x, y, width, height };
 };
 
-const tap = async (selector: string, frameScale = 1) => {
+export const tap = async (selector: string, frameScale = 1) => {
 	const element = $(selector);
 	await element.waitForDisplayed();
 
@@ -71,7 +71,7 @@ const selectTraffic = async (allTraffic: boolean) => {
 	});
 };
 
-const tapMenuItem = async (item: string) => {
+const openMenuWith = async (item: string) => {
 	const menuButton = byId("instance_actions_menu");
 	const trueWidth = (await boundsOf(menuButton)).width;
 
@@ -85,14 +85,32 @@ const tapMenuItem = async (item: string) => {
 
 		if (opened) {
 			const shrunkWidth = (await boundsOf(menuButton)).width;
-			await tap(byId(item), Math.round(trueWidth / shrunkWidth));
-			return;
+			return Math.round(trueWidth / shrunkWidth);
 		}
 	}
 
 	throw new Error(
 		`The instance actions menu did not open after ${MENU_ATTEMPTS} taps`,
 	);
+};
+
+export const tapMenuItem = async (item: string) => {
+	const frameScale = await openMenuWith(item);
+	await tap(byId(item), frameScale);
+};
+
+export const expectMenuItemMissing = async (item: string) => {
+	await openMenuWith("instance_actions_refresh");
+	if (await $(byId(item)).isDisplayed()) {
+		throw new Error(`The instance actions menu still offers ${item}`);
+	}
+};
+
+export const expectLocationBlocked = async () => {
+	const button = cardButton("location_connect_button");
+	await driver.waitUntil(async () => (await labelOf(button)) === "Blocked", {
+		timeoutMsg: `The ${locationName()} location can still be connected`,
+	});
 };
 
 export const waitForInstanceScreen = async () => {
