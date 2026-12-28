@@ -46,7 +46,7 @@ Location _location({List<MfaMethod?> plan = const []}) => Location(
   id: 1,
   instance: 1,
   networkId: 11,
-  name: 'Szczecin',
+  name: 'Warsaw',
   address: '10.0.0.1/24',
   pubKey: 'pubkey',
   endpoint: 'vpn.example:51820',
@@ -138,7 +138,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
 
-    expect(find.text('Connect Szczecin location'), findsOneWidget);
+    expect(find.text('Connect Warsaw location'), findsOneWidget);
     expect(isShowing(tester, ConnectPane), isTrue);
   });
 

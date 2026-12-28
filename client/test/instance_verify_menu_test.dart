@@ -111,31 +111,41 @@ void main() {
         ),
       );
 
+  Future<void> addLocation() => db
+      .into(db.locations)
+      .insert(
+        LocationsCompanion.insert(
+          instance: 1,
+          networkId: 11,
+          name: 'Warsaw',
+          address: '10.0.0.1/24',
+          pubKey: 'pubkey',
+          endpoint: 'vpn.example:51820',
+          allowedIps: '0.0.0.0/0',
+          keepAliveInterval: 25,
+        ),
+      );
+
+  Finder inLocationsRow(Finder matching) => find.descendant(
+    of: find.ancestor(of: find.text('Locations'), matching: find.byType(Row)),
+    matching: matching,
+  );
+
   for (final isSingle in [true, false]) {
     testWidgets('a blocked device has a badge, single instance: $isSingle', (
       tester,
     ) async {
       if (!isSingle) await addSecondInstance();
-      await db
-          .into(db.locations)
-          .insert(
-            LocationsCompanion.insert(
-              instance: 1,
-              networkId: 11,
-              name: 'Szczecin',
-              address: '10.0.0.1/24',
-              pubKey: 'pubkey',
-              endpoint: 'vpn.example:51820',
-              allowedIps: '0.0.0.0/0',
-              keepAliveInterval: 25,
-            ),
-          );
+      await addLocation();
       await setDeviceStatus(db, 1, DeviceStatus.blocked);
       await openMenu(tester);
 
-      expect(find.widgetWithText(DgBadge, 'Device blocked'), findsOneWidget);
+      expect(
+        inLocationsRow(find.widgetWithText(DgBadge, 'Device blocked')),
+        findsOneWidget,
+      );
       expect(find.byType(DgLogo), isSingle ? findsOneWidget : findsNothing);
-      expect(find.text('Instance'), findsNothing);
+      expect(find.text('Instance'), isSingle ? findsNothing : findsOneWidget);
       expect(find.text('Connect'), findsNothing);
       final button = tester.widget<DgButton>(
         find.widgetWithText(DgButton, 'Blocked'),
@@ -150,13 +160,15 @@ void main() {
       tester,
     ) async {
       if (!isSingle) await addSecondInstance();
+      await addLocation();
       await openMenu(tester);
-      expect(find.text('Instance'), isSingle ? findsNothing : findsOneWidget);
-      expect(find.byType(DgLogo), isSingle ? findsOneWidget : findsNothing);
+      expect(find.text('Verified'), findsNothing);
 
       await setDeviceStatus(db, 1, DeviceStatus.verified);
       await tester.pumpAndSettle();
-      expect(find.text('Instance / Verified'), findsOneWidget);
+      expect(inLocationsRow(find.text('Verified')), findsOneWidget);
+      expect(find.text('Instance'), isSingle ? findsNothing : findsOneWidget);
+      expect(find.byType(DgLogo), isSingle ? findsOneWidget : findsNothing);
       expect(find.byType(DgBadge), findsNothing);
       await unmount(tester);
     });

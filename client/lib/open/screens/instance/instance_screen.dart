@@ -312,7 +312,6 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final toaster = ref.read(toastManagerProvider.notifier);
-    final deviceStatus = screenDataAsync.value?.instance.deviceStatus;
     return DgAppBar(
       context: context,
       showLogo: isSingleAsync.value == true,
@@ -322,13 +321,7 @@ class _InstanceAppBar extends ConsumerWidget implements PreferredSizeWidget {
               orElse: () => "...",
             )
           : null,
-      subtitle: switch ((isSingleAsync.value, deviceStatus)) {
-        (null, _) => null,
-        (_, .verified) => "Instance / Verified",
-        (false, _) => "Instance",
-        (true, _) => null,
-      },
-      badge: deviceStatus == .blocked ? const DgBadge("Device blocked") : null,
+      subtitle: isSingleAsync.value == false ? "Instance" : null,
       actionLeft: isSingleAsync.value == false
           ? DgIconButton(
               icon: "arrow_big",
@@ -597,12 +590,27 @@ class _LocationList extends HookConsumerWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: DgSpacing.xl),
-          child: Semantics(
-            identifier: "instance_screen_header",
-            child: Text(
-              "Locations",
-              style: DgText.h4.copyWith(color: DgColor.fgWhite100),
-            ),
+          child: Row(
+            spacing: DgSpacing.md,
+            children: [
+              Expanded(
+                child: Semantics(
+                  identifier: "instance_screen_header",
+                  child: Text(
+                    "Locations",
+                    style: DgText.h4.copyWith(color: DgColor.fgWhite100),
+                  ),
+                ),
+              ),
+              ?switch (data.instance.deviceStatus) {
+                .verified => Text(
+                  "Verified",
+                  style: DgText.bodyXs400.copyWith(color: DgColor.fgWhite60),
+                ),
+                .blocked => const DgBadge("Device blocked"),
+                .unverified || null => null,
+              },
+            ],
           ),
         ),
         if (connectedLocation != null) ...[
