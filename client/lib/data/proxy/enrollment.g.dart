@@ -426,6 +426,14 @@ InstanceInfo _$InstanceInfoFromJson(Map<String, dynamic> json) =>
             'mfa_user_state',
             (v) => v as Map<String, dynamic>?,
           ),
+          deviceStatus: $checkedConvert(
+            'device_status',
+            (v) => $enumDecodeNullable(
+              _$DeviceStatusEnumMap,
+              v,
+              unknownValue: JsonKey.nullForUndefinedEnumValue,
+            ),
+          ),
         );
         return val;
       },
@@ -437,6 +445,7 @@ InstanceInfo _$InstanceInfoFromJson(Map<String, dynamic> json) =>
         'openidDisplayName': 'openid_display_name',
         'openidProviderKind': 'openid_provider_kind',
         'mfaUserState': 'mfa_user_state',
+        'deviceStatus': 'device_status',
       },
     );
 
@@ -452,6 +461,7 @@ const _$InstanceInfoFieldMap = <String, String>{
   'openidDisplayName': 'openid_display_name',
   'openidProviderKind': 'openid_provider_kind',
   'mfaUserState': 'mfa_user_state',
+  'deviceStatus': 'device_status',
 };
 
 Map<String, dynamic> _$InstanceInfoToJson(
@@ -469,6 +479,7 @@ Map<String, dynamic> _$InstanceInfoToJson(
   'openid_display_name': instance.openidDisplayName,
   'openid_provider_kind': _$OpenIdProviderEnumMap[instance.openidProviderKind],
   'mfa_user_state': instance.mfaUserState,
+  'device_status': _$DeviceStatusEnumMap[instance.deviceStatus],
 };
 
 const _$ClientTrafficPolicyEnumMap = {
@@ -483,6 +494,12 @@ const _$OpenIdProviderEnumMap = {
   OpenIdProvider.microsoft: 3,
   OpenIdProvider.okta: 4,
   OpenIdProvider.jumpcloud: 5,
+};
+
+const _$DeviceStatusEnumMap = {
+  DeviceStatus.unverified: 1,
+  DeviceStatus.verified: 2,
+  DeviceStatus.blocked: 3,
 };
 
 AppInfoResponse _$AppInfoResponseFromJson(Map<String, dynamic> json) =>
