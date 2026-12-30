@@ -5,13 +5,17 @@ import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 import 'package:flutter/foundation.dart';
 import 'package:mobile/data/client_identity.dart';
+import 'package:mobile/data/core_versions.dart';
 import 'package:mobile/data/db/enums.dart';
 import 'package:mobile/data/proxy/config.dart';
+import 'package:mobile/data/proxy/device_verification.dart';
 import 'package:mobile/data/proxy/enrollment.dart';
 import 'package:mobile/data/proxy/mfa.dart';
 import 'package:mobile/data/proxy/mfa_flow.dart' as wire;
+import 'package:mobile/enterprise/device_verification/verification_error.dart';
 import 'package:mobile/enterprise/postures.dart';
 import 'package:mobile/open/client_headers_interceptor.dart';
+import 'package:mobile/open/core_version_interceptor.dart';
 import 'package:native_dio_adapter/native_dio_adapter.dart';
 import 'package:talker_dio_logger/talker_dio_logger.dart';
 
@@ -22,12 +26,18 @@ final enrollmentPathSegments = ['api', 'v1', 'enrollment'];
 final mfaPathSegments = ['api', 'v1', 'client-mfa'];
 final mfaFlowPathSegments = [..._apiV1Segments, 'mfa-flow'];
 final posturePathSegments = ['api', 'v1', 'posture'];
+final deviceVerificationPathSegments = [
+  ..._apiV1Segments,
+  'client',
+  'verification',
+];
 
 const _iosConnectionLostCode = '-1005';
 
-bool _isMfaEndpoint(Uri uri) =>
+bool _isSensitiveEndpoint(Uri uri) =>
     uri.pathSegments.contains(mfaPathSegments.last) ||
-    uri.pathSegments.contains(mfaFlowPathSegments.last);
+    uri.pathSegments.contains(mfaFlowPathSegments.last) ||
+    uri.pathSegments.contains(deviceVerificationPathSegments.last);
 
 class PostureCheckException implements Exception {
   final String message;
@@ -200,16 +210,17 @@ Dio buildProxyDio({
   dio.interceptors.addAll([
     ClientHeadersInterceptor(identity),
     CookieManager(CookieJar()),
+    CoreVersionInterceptor(coreVersions),
     TalkerDioLogger(
       talker: talker,
       settings: TalkerDioLoggerSettings(
         printRequestHeaders: !kReleaseMode,
         printResponseData: !kReleaseMode,
         printErrorData: !kReleaseMode,
-        requestFilter: (request) => !_isMfaEndpoint(request.uri),
+        requestFilter: (request) => !_isSensitiveEndpoint(request.uri),
         responseFilter: (response) =>
-            !_isMfaEndpoint(response.requestOptions.uri),
-        errorFilter: (error) => !_isMfaEndpoint(error.requestOptions.uri),
+            !_isSensitiveEndpoint(response.requestOptions.uri),
+        errorFilter: (error) => !_isSensitiveEndpoint(error.requestOptions.uri),
       ),
     ),
   ]);
@@ -507,6 +518,64 @@ class ProxyApi {
       await _dio.postUri(endpoint, data: data.toJson());
     } on DioException catch (e) {
       throw _mfaRequestException('MFA flow approval', e);
+    }
+  }
+
+  /// Starts a session, or joins the one already active for this device.
+  Future<DeviceVerificationStartResponse> startDeviceVerification(
+    Uri url,
+    String token,
+  ) => _deviceVerification(
+    url,
+    'start',
+    DeviceVerificationStartRequest(token: token).toJson(),
+    DeviceVerificationStartResponse.fromJson,
+  );
+
+  Future<DeviceVerificationStatus> deviceVerificationStatus(
+    Uri url,
+    String token,
+    int sessionId,
+  ) => _deviceVerification(
+    url,
+    'status',
+    DeviceVerificationStatusRequest(
+      token: token,
+      sessionId: sessionId,
+    ).toJson(),
+    DeviceVerificationStatus.fromJson,
+  );
+
+  Future<T> _deviceVerification<T>(
+    Uri url,
+    String action,
+    Map<String, dynamic> body,
+    T Function(Map<String, dynamic>) parse,
+  ) async {
+    final endpoint = url.replace(
+      pathSegments: [
+        ...url.pathSegments,
+        ...deviceVerificationPathSegments,
+        action,
+      ],
+    );
+    try {
+      final response = await _dio.postUri(endpoint, data: body);
+      return parse(response.data);
+    } on DioException catch (e) {
+      final response = e.response;
+      if (response == null) {
+        throw DeviceVerificationException(.network, detail: e.type.name);
+      }
+      throw DeviceVerificationException.fromResponse(
+        response.statusCode,
+        response.data,
+      );
+    } catch (e) {
+      throw DeviceVerificationException(
+        .invalidResponse,
+        detail: '${e.runtimeType}',
+      );
     }
   }
 

@@ -1,3 +1,4 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:mobile/data/db/database.dart';
 import 'package:mobile/open/api.dart';
 import 'package:mobile/utils/instance_secrets.dart';
@@ -17,10 +18,12 @@ Future<void> disableEnterprise(
   talker.warning(
     "Instance ${instance.logName} not refreshed: enterprise license unavailable (402)",
   );
-  await db.managers.defguardInstances.replace(
-    instance.copyWith(
-      clientTrafficPolicy: .none,
-      enterpriseEnabled: false,
+  await (db.update(
+    db.defguardInstances,
+  )..where((row) => row.id.equals(instance.id))).write(
+    const DefguardInstancesCompanion(
+      clientTrafficPolicy: Value(.none),
+      enterpriseEnabled: Value(false),
     ),
   );
 }

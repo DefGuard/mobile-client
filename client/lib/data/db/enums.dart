@@ -74,6 +74,16 @@ enum MfaMethod {
 enum MfaContract { legacy, multiStep }
 
 @j.JsonEnum()
+enum DeviceStatus {
+  @j.JsonValue(1)
+  unverified,
+  @j.JsonValue(2)
+  verified,
+  @j.JsonValue(3)
+  blocked,
+}
+
+@j.JsonEnum()
 enum OpenIdProvider {
   @j.JsonValue(1)
   custom('openid_custom', 'openid_custom_color'),

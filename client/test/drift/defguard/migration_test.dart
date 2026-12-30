@@ -1,6 +1,6 @@
 // dart format width=80
 // ignore_for_file: unused_local_variable, unused_import
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:mobile/data/db/database.dart';
@@ -16,6 +16,7 @@ import 'generated/schema_v5.dart' as v5;
 import 'generated/schema_v6.dart' as v6;
 import 'generated/schema_v7.dart' as v7;
 import 'generated/schema_v8.dart' as v8;
+import 'generated/schema_v9.dart' as v9;
 
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
@@ -76,6 +77,41 @@ void main() {
         expect(instance.uuid, 'instance-uuid');
         expect(instance.openidProviderKind, 'google');
         expect(instance.mfaContract, 'legacy');
+      },
+    );
+  });
+
+  test('migration from v8 to v9 leaves the device status unknown', () async {
+    await verifier.testWithDataIntegrity(
+      oldVersion: 8,
+      newVersion: 9,
+      createOld: v8.DatabaseAtV8.new,
+      createNew: v9.DatabaseAtV9.new,
+      openTestedDatabase: AppDatabase.new,
+      createItems: (batch, oldDb) {
+        batch.insertAll(oldDb.defguardInstances, [
+          const v8.DefguardInstancesData(
+            id: 1,
+            name: 'instance',
+            uuid: 'instance-uuid',
+            url: 'https://defguard.example',
+            deviceId: 7,
+            proxyUrl: 'https://proxy.defguard.example',
+            username: 'user',
+            clientTrafficPolicy: 0,
+            enterpriseEnabled: 1,
+            pubKey: 'public-key',
+            mfaKeysStored: 0,
+            mfaContract: 'multiStep',
+          ),
+        ]);
+      },
+      validateItems: (newDb) async {
+        final instance = await newDb
+            .select(newDb.defguardInstances)
+            .getSingle();
+        expect(instance.mfaContract, 'multiStep');
+        expect(instance.deviceStatus, isNull);
       },
     );
   });

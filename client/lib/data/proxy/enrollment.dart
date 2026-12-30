@@ -278,6 +278,8 @@ class InstanceInfo {
   @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
   final OpenIdProvider? openidProviderKind;
   final Map<String, dynamic>? mfaUserState;
+  @JsonKey(unknownEnumValue: JsonKey.nullForUndefinedEnumValue)
+  final DeviceStatus? deviceStatus;
 
   const InstanceInfo({
     required this.id,
@@ -291,6 +293,7 @@ class InstanceInfo {
     this.openidDisplayName,
     this.openidProviderKind,
     this.mfaUserState,
+    this.deviceStatus,
   });
 
   factory InstanceInfo.fromJson(Map<String, dynamic> json) =>
@@ -308,7 +311,8 @@ class InstanceInfo {
         getPolicy() == other.clientTrafficPolicy &&
         openidDisplayName == other.openidDisplayName &&
         openidProviderKind == other.openidProviderKind &&
-        mfaContract == other.mfaContract;
+        mfaContract == other.mfaContract &&
+        (deviceStatus == null || deviceStatus == other.deviceStatus);
   }
 
   DefguardInstancesCompanion toCompanion({DefguardInstance? instance}) {
@@ -326,6 +330,7 @@ class InstanceInfo {
       openidDisplayName: d.Value(openidDisplayName),
       openidProviderKind: d.Value(openidProviderKind),
       mfaContract: d.Value(mfaContract),
+      deviceStatus: d.Value.absentIfNull(deviceStatus),
     );
   }
 
