@@ -16,6 +16,11 @@ export interface EnrollmentFixture {
 	ephemeral: boolean;
 }
 
+export interface DeviceVerificationSession {
+	session_id: number;
+	code: string;
+}
+
 export class CoreApi {
 	private cookie = "";
 
@@ -172,6 +177,53 @@ export class CoreApi {
 			code: totpCode(secret),
 		});
 		return secret;
+	}
+
+	async onlyDeviceId(username: string): Promise<number> {
+		const response = await this.request(
+			"GET",
+			`/api/v1/device/user/${username}`,
+		);
+		const devices = (await response.json()) as Array<{ id: number }>;
+		if (devices.length !== 1) {
+			throw new Error(
+				`Expected ${username} to have one device, found ${devices.length}`,
+			);
+		}
+		return devices[0].id;
+	}
+
+	async startDeviceVerification(
+		deviceId: number,
+	): Promise<DeviceVerificationSession> {
+		const response = await this.request(
+			"POST",
+			`/api/v1/device/${deviceId}/verification`,
+		);
+		return (await response.json()) as DeviceVerificationSession;
+	}
+
+	async deviceVerificationCode(
+		deviceId: number,
+		sessionId: number,
+	): Promise<string> {
+		const response = await this.request(
+			"GET",
+			`/api/v1/device/${deviceId}/verification/${sessionId}`,
+		);
+		return ((await response.json()) as DeviceVerificationSession).code;
+	}
+
+	async verifyDevice(deviceId: number): Promise<void> {
+		await this.request("POST", "/api/v1/device/bulk/verify", {
+			devices: [deviceId],
+		});
+	}
+
+	async blockDevice(deviceId: number): Promise<void> {
+		await this.request("POST", "/api/v1/device/bulk/block", {
+			devices: [deviceId],
+		});
 	}
 
 	async startDesktopConfiguration(
