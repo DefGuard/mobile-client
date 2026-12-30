@@ -178,6 +178,10 @@ jobs:
         run: cd ios/boringtun && ./bindings.sh
         working-directory: client
 
+      # Checkout recreates the Flutter headers, but modules precompiled from the old ones survive here.
+      - name: Clear stale Xcode build cache
+        run: rm -rf "$HOME"/Library/Developer/Xcode/DerivedData/Runner-*
+
       - name: Build iOS simulator app
         run: flutter build ios --simulator
         working-directory: client
