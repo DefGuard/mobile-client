@@ -7,6 +7,7 @@ import 'package:mobile/open/screens/add_instance/screens/biometry/biometry_finis
 import 'package:mobile/open/screens/add_instance/screens/biometry/biometry_setup_failed_screen.dart';
 import 'package:mobile/open/screens/add_instance/screens/biometry/biometry_setup_screen.dart';
 import 'package:mobile/open/screens/add_instance/screens/name_device_screen.dart';
+import 'package:mobile/open/screens/instance/device_verification_screen.dart';
 import 'package:mobile/open/screens/instance/refresh_instance_screen.dart';
 import 'package:mobile/open/screens/instances_list/instances_list_screen.dart';
 import 'package:mobile/open/screens/mfa/remote_mfa_qr_screen.dart';
@@ -109,6 +110,20 @@ class RefreshInstanceScreenRoute extends GoRouteData
   @override
   Widget build(BuildContext context, GoRouterState state) {
     return RefreshInstanceScreen(instance: $extra.instance);
+  }
+}
+
+@TypedGoRoute<DeviceVerificationScreenRoute>(path: "/device_verification")
+@immutable
+class DeviceVerificationScreenRoute extends GoRouteData
+    with $DeviceVerificationScreenRoute {
+  const DeviceVerificationScreenRoute(this.$extra);
+
+  final DeviceVerificationScreenData $extra;
+
+  @override
+  Widget build(BuildContext context, GoRouterState state) {
+    return DeviceVerificationScreen(instance: $extra.instance);
   }
 }
 

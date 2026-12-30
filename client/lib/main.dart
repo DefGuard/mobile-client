@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile/data/client_identity.dart';
 import 'package:mobile/enterprise/config_update.dart';
+import 'package:mobile/enterprise/device_verification/blocked_device_notice.dart';
 import 'package:mobile/enterprise/device_verification/device_status.dart';
 import 'package:mobile/open/riverpod/biometrics_state.dart';
 import 'package:mobile/open/riverpod/router/router.dart';
@@ -32,6 +33,7 @@ class _App extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(pluginEventRouterProvider);
     ref.watch(blockedTunnelGuardProvider);
+    ref.watch(blockedDeviceNoticeProvider);
     final router = ref.watch(routerProvider);
 
     return MaterialApp.router(
